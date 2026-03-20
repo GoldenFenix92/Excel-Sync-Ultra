@@ -1,0 +1,26 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+build/
+dist/
+*.spec
+
+# --- Metadatos y Configuración ---
+file_version_info.txt
+.vscode/
+.idea/
+
+# --- Archivos Temporales de Excel ---
+~$*.xlsx
+~$*.xlsm
+
+# --- Archivos de Prueba (Generados por el script de test) ---
+TEST_*.xlsx
+PRUEBA_*.xlsx
+*_LIBERADO.xlsx
+*_LIMPIO.xlsx
+*_RESCATADO*.xlsx
+*_CONVERTIDO.xlsx
+temp_*.xlsx
