@@ -26,7 +26,7 @@ class UnlockFrame(ctk.CTkFrame):
         ctk.CTkLabel(self.f_card, text="Archivo objetivo:", font=("Roboto", 12, "bold")).pack(pady=(15, 5))
         
         self.btn_select = ctk.CTkButton(self.f_card, 
-                                       text="📁 SELECCIONAR EXCEL BLOQUEADO", 
+                                       text="SELECCIONAR EXCEL BLOQUEADO", 
                                        command=self.seleccionar_archivo, 
                                        fg_color="#34495e",
                                        hover_color="#2c3e50",
@@ -39,7 +39,7 @@ class UnlockFrame(ctk.CTkFrame):
 
         # --- BOTÓN DE ACCIÓN PRINCIPAL (REFORZADO) ---
         self.btn_unlock = ctk.CTkButton(self, 
-                                       text="🔓 QUITAR TODAS LAS PROTECCIONES", 
+                                       text="QUITAR TODAS LAS PROTECCIONES", 
                                        state="disabled", 
                                        command=self.procesar,
                                        fg_color="#e67e22", 
@@ -54,9 +54,9 @@ class UnlockFrame(ctk.CTkFrame):
         info_frame.pack(pady=10)
         
         info_text = (
-            "✅ Conserva macros (VBA) y formatos condicionales.\n"
-            "✅ Mantiene tablas dinámicas y gráficos intactos.\n"
-            "✅ Crea un archivo nuevo: 'nombre_LIBERADO.xlsx'."
+            "Conserva macros (VBA) y formatos condicionales.\n"
+            "Mantiene tablas dinámicas y gráficos intactos.\n"
+            "Crea un archivo nuevo: 'nombre_LIBERADO.xlsx'."
         )
         ctk.CTkLabel(info_frame, text=info_text, justify="left", 
                      font=("Roboto", 12), text_color=("#7f8c8d", "#95a5a6")).pack()
@@ -92,7 +92,7 @@ class UnlockFrame(ctk.CTkFrame):
             messagebox.showerror("Error de Liberación", f"No se pudo procesar:\n{result}")
         
         # Restaurar botón
-        self.btn_unlock.configure(state="normal", text="🔓 QUITAR TODAS LAS PROTECCIONES")
+        self.btn_unlock.configure(state="normal", text="QUITAR TODAS LAS PROTECCIONES")
 
     def abrir_y_resaltar(self, path):
         """

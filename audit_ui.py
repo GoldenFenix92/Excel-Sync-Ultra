@@ -18,7 +18,7 @@ class AuditFrame(ctk.CTkFrame):
         self.f_card = ctk.CTkFrame(self, fg_color=("#f4ecf7", "#2e1a32"), corner_radius=15)
         self.f_card.pack(pady=10, padx=60, fill="x")
 
-        self.btn_select = ctk.CTkButton(self.f_card, text="🔍 SELECCIONAR LIBRO PARA ANALIZAR", 
+        self.btn_select = ctk.CTkButton(self.f_card, text="SELECCIONAR LIBRO PARA ANALIZAR", 
                                        command=self.seleccionar, fg_color="#8e44ad", height=40)
         self.btn_select.pack(pady=20)
 
@@ -30,7 +30,7 @@ class AuditFrame(ctk.CTkFrame):
         self.prog.pack(fill="x", padx=60, pady=10)
         self.prog.set(0)
 
-        self.btn_run = ctk.CTkButton(self, text="📊 GENERAR DIAGNÓSTICO", 
+        self.btn_run = ctk.CTkButton(self, text="GENERAR DIAGNÓSTICO", 
                                     state="disabled", command=self.ejecutar,
                                     fg_color="#9b59b6", hover_color="#8e44ad",
                                     height=60, width=400, font=("Roboto", 16, "bold"))
@@ -50,24 +50,24 @@ class AuditFrame(ctk.CTkFrame):
 
     def ejecutar(self):
         self.txt_reporte.delete("1.0", "end")
-        self.txt_reporte.insert("end", "🕒 Iniciando auditoría profunda...\n\n")
+        self.txt_reporte.insert("end", "Iniciando auditoría profunda...\n\n")
         self.btn_run.configure(state="disabled")
         
         success, errores, vinculos = audit_logic.auditar_formulas(self.ruta_archivo, self.prog.set)
         
         if success:
-            resumen = f"✅ AUDITORÍA FINALIZADA: {os.path.basename(self.ruta_archivo)}\n"
+            resumen = f"AUDITORÍA FINALIZADA: {os.path.basename(self.ruta_archivo)}\n"
             resumen += "="*50 + "\n\n"
             
             # Sección de Errores
-            resumen += f"❌ ERRORES DE CÁLCULO ({len(errores)}):\n"
+            resumen += f"ERRORES DE CÁLCULO ({len(errores)}):\n"
             if not errores:
                 resumen += "   - No se detectaron errores (#REF, #VALUE, etc.)\n"
             for e in errores:
                 resumen += f"   • [{e['hoja']}] Celda {e['celda']}: {e['valor']}\n"
             
             # Sección de Vínculos
-            resumen += f"\n🔗 VÍNCULOS EXTERNOS ({len(vinculos)}):\n"
+            resumen += f"\nVÍNCULOS EXTERNOS ({len(vinculos)}):\n"
             if not vinculos:
                 resumen += "   - El libro no depende de archivos externos.\n"
             for v in vinculos:

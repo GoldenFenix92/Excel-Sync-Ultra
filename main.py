@@ -30,11 +30,11 @@ class ExcelUltraApp(ctk.CTk):
         # --- BOTONES DE NAVEGACIÓN ---
         self.btns = {}
         modulos = [
-            ("🔄 Sincronización", "sync"), 
-            ("🔓 Liberación", "unlock"), 
-            ("🧹 Limpieza", "clean"), 
-            ("🚑 Recuperación", "repair"), 
-            ("📊 Auditoría", "audit")
+            ("Sincronización", "sync"), 
+            ("Liberación", "unlock"), 
+            ("Limpieza", "clean"), 
+            ("Recuperación", "repair"), 
+            ("Auditoría", "audit")
         ]
         
         for texto, id_mod in modulos:
@@ -52,7 +52,7 @@ class ExcelUltraApp(ctk.CTk):
         self.footer.pack(side="bottom", pady=20, padx=20, fill="x")
 
         # Botón Manual de Usuario
-        self.btn_manual = ctk.CTkButton(self.footer, text="📖 Manual de Usuario", 
+        self.btn_manual = ctk.CTkButton(self.footer, text="Manual de Usuario", 
                                        fg_color=("#9ca3af", "#34495e"), 
                                        hover_color=("#4b5563", "#2c3e50"),
                                        text_color="white",
@@ -69,7 +69,7 @@ class ExcelUltraApp(ctk.CTk):
         self.btn_creditos.pack(pady=(0, 10))
 
         # Botón Cambio de Tema
-        self.btn_tema = ctk.CTkButton(self.footer, text="🌓 Cambiar Tema", 
+        self.btn_tema = ctk.CTkButton(self.footer, text="Cambiar Tema", 
                                      command=self.toggle_tema,
                                      fg_color=("#d1d5db", "#2f3640"),
                                      text_color=("#1f2937", "white"),
@@ -89,34 +89,34 @@ class ExcelUltraApp(ctk.CTk):
 
     def ver_manual(self):
         texto_manual = (
-            "📖 GUÍA RÁPIDA DE EXCELSYNC ULTRA\n"
+            "GUÍA RÁPIDA DE EXCELSYNC ULTRA\n"
             "----------------------------------\n\n"
-            "1. 🔄 SINCRONIZACIÓN:\n"
+            "1. SINCRONIZACIÓN:\n"
             "   Cruza datos entre dos libros. Selecciona 'Origen' (datos nuevos) y "
             "'Destino' (tu plantilla) para actualizar automáticamente.\n\n"
-            "2. 🔓 LIBERACIÓN:\n"
+            "2. LIBERACIÓN:\n"
             "   Elimina protecciones de hojas y libros mediante modificación directa "
             "del XML. Genera un nuevo archivo editable sin pedir contraseña.\n\n"
-            "3. 🧹 LIMPIEZA EXTREMA:\n"
+            "3. LIMPIEZA EXTREMA:\n"
             "   Reduce drásticamente el peso de archivos 'inflados' eliminando rangos "
             "fantasmas, filas vacías invisibles y objetos ocultos.\n\n"
-            "4. 🚑 RECUPERACIÓN FORENSE:\n"
+            "4. RECUPERACIÓN FORENSE:\n"
             "   Extrae datos crudos directamente de la estructura interna del archivo. "
             "Úsalo cuando Excel te dé error de archivo corrupto y no abra.\n\n"
-            "5. 📊 AUDITORÍA:\n"
+            "5. AUDITORÍA:\n"
             "   Analiza fórmulas en busca de errores (#REF!, #VALUE!) y detecta "
             "vínculos a archivos externos que podrían estar rotos.\n\n"
-            "⚠️ NOTA: El sistema siempre genera un archivo nuevo para no alterar el original."
+            "NOTA: El sistema siempre genera un archivo nuevo para no alterar el original."
         )
         messagebox.showinfo("Manual de Usuario v2.0", texto_manual)
 
     def ver_creditos(self):
         messagebox.showinfo("Acerca del Desarrollador", 
-            "💻 ExcelSync Ultra Suite v2.0\n"
+            "ExcelSync Ultra Suite v2.0\n"
             "----------------------------\n"
             "Desarrollado por:\n"
             "Eliel Asarael Velázquez Viramontes\n\n"
-            "🔎 PROPÓSITO GENERAL DE LA SUITE:\n\n"
+            "PROPÓSITO GENERAL DE LA SUITE:\n\n"
             "ExcelSync Ultra es una herramienta avanzada de mantenimiento y manipulación de "
             "archivos Excel (.xlsx, .xlsm) diseñada para profesionales del manejo de datos. "
             "Su objetivo principal es resolver los problemas críticos que la aplicación de "

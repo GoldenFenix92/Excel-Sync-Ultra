@@ -19,7 +19,7 @@ class RepairFrame(ctk.CTkFrame):
         self.f_card = ctk.CTkFrame(self, fg_color=("#f9ebea", "#2c1a1a"), corner_radius=15)
         self.f_card.pack(pady=10, padx=60, fill="x")
 
-        self.btn_select = ctk.CTkButton(self.f_card, text="🚑 SELECCIONAR ARCHIVO DAÑADO", 
+        self.btn_select = ctk.CTkButton(self.f_card, text="SELECCIONAR ARCHIVO DAÑADO", 
                                        command=self.seleccionar, fg_color="#c0392b", height=40)
         self.btn_select.pack(pady=20)
 
@@ -31,14 +31,14 @@ class RepairFrame(ctk.CTkFrame):
         self.prog.pack(fill="x", padx=60, pady=10); self.prog.set(0)
 
         # Botón Principal de Rescate
-        self.btn_rescue = ctk.CTkButton(self, text="🆘 INICIAR EXTRACCIÓN DE DATOS", 
+        self.btn_rescue = ctk.CTkButton(self, text="INICIAR EXTRACCIÓN DE DATOS", 
                                        state="disabled", command=self.ejecutar_rescate,
                                        fg_color="#e74c3c", hover_color="#c0392b",
                                        height=65, width=450, font=("Roboto", 18, "bold"))
         self.btn_rescue.pack(pady=20)
 
         # Botón secundario de conversión
-        self.btn_convert = ctk.CTkButton(self, text="🔄 Convertir .xls / .csv a .xlsx", 
+        self.btn_convert = ctk.CTkButton(self, text="Convertir .xls / .csv a .xlsx", 
                                         command=self.ejecutar_conversion,
                                         fg_color="transparent", border_width=1,
                                         text_color=("black", "white"), height=35)
@@ -61,7 +61,7 @@ class RepairFrame(ctk.CTkFrame):
         else:
             messagebox.showerror("Fallo de Rescate", f"No se pudo recuperar la información:\n{result}")
         
-        self.btn_rescue.configure(state="normal", text="🆘 INICIAR EXTRACCIÓN DE DATOS")
+        self.btn_rescue.configure(state="normal", text="INICIAR EXTRACCIÓN DE DATOS")
 
     def ejecutar_conversion(self):
         path = filedialog.askopenfilename(filetypes=[("Formatos Antiguos/Planos", "*.xls *.csv")])

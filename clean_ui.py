@@ -13,14 +13,14 @@ class CleanFrame(ctk.CTkFrame):
         ctk.CTkLabel(self, text="Reduce el peso y elimina basura invisible de tus archivos.", font=("Roboto", 13)).pack(pady=(0, 20))
 
         # Botón para generar archivo de prueba
-        ctk.CTkButton(self, text="🧪 Generar archivo de prueba pesado", 
+        ctk.CTkButton(self, text="Generar archivo de prueba pesado", 
                      command=self.crear_prueba, fg_color="transparent", 
                      border_width=1, text_color="gray").pack(pady=5)
 
         self.f_card = ctk.CTkFrame(self, fg_color=("#dfe6e9", "#2c3e50"), corner_radius=15)
         self.f_card.pack(pady=20, padx=60, fill="x")
 
-        self.btn_select = ctk.CTkButton(self.f_card, text="📁 SELECCIONAR ARCHIVO LENTO", 
+        self.btn_select = ctk.CTkButton(self.f_card, text="SELECCIONAR ARCHIVO LENTO", 
                                        command=self.seleccionar, fg_color="#34495e", height=40)
         self.btn_select.pack(pady=20)
 
@@ -31,7 +31,7 @@ class CleanFrame(ctk.CTkFrame):
         self.prog.pack(fill="x", padx=60, pady=10)
         self.prog.set(0)
 
-        self.btn_clean = ctk.CTkButton(self, text="🧹 INICIAR OPTIMIZACIÓN", 
+        self.btn_clean = ctk.CTkButton(self, text="INICIAR OPTIMIZACIÓN", 
                                       state="disabled", command=self.ejecutar,
                                       fg_color="#27ae60", height=65, width=450, 
                                       font=("Roboto", 18, "bold"))
@@ -61,7 +61,7 @@ class CleanFrame(ctk.CTkFrame):
         else:
             messagebox.showerror("Error", f"No se pudo limpiar:\n{result}")
         
-        self.btn_clean.configure(state="normal", text="🧹 INICIAR OPTIMIZACIÓN")
+        self.btn_clean.configure(state="normal", text="INICIAR OPTIMIZACIÓN")
 
     def abrir_resaltar(self, path):
         path = os.path.normpath(path)

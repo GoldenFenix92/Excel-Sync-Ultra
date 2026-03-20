@@ -43,7 +43,7 @@ class SyncFrame(ctk.CTkFrame):
         self.prog_run.set(0)
 
         self.btn_run = ctk.CTkButton(self, 
-                                     text="🚀 INICIAR PROCESO DE ACTUALIZACIÓN", 
+                                     text="INICIAR PROCESO DE ACTUALIZACIÓN", 
                                      state="disabled", 
                                      command=self.ejecutar, 
                                      fg_color="#27ae60",
