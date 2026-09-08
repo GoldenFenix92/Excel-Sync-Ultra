@@ -1,0 +1,5 @@
+customtkinter
+xlwings
+pandas
+psutil
+openpyxl
