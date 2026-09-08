@@ -15,12 +15,17 @@ class AuditFrame(ctk.CTkFrame):
                      font=("Roboto", 13)).pack(pady=(0, 20))
 
         # --- SELECCIÓN ---
-        self.f_card = ctk.CTkFrame(self, fg_color=("#f4ecf7", "#2e1a32"), corner_radius=15)
+        self.f_card = ctk.CTkFrame(self, fg_color=("#f6f8fa", "#161b22"), corner_radius=15)
         self.f_card.pack(pady=10, padx=60, fill="x")
 
-        self.btn_select = ctk.CTkButton(self.f_card, text="SELECCIONAR LIBRO PARA ANALIZAR", 
+        self.f_btns = ctk.CTkFrame(self.f_card, fg_color="transparent")
+        self.f_btns.pack(pady=20)
+        self.btn_select = ctk.CTkButton(self.f_btns, text="SELECCIONAR LIBRO PARA ANALIZAR", 
                                        command=self.seleccionar, fg_color="#8e44ad", height=40)
-        self.btn_select.pack(pady=20)
+        self.btn_select.pack(side="left", padx=10)
+        self.btn_clear = ctk.CTkButton(self.f_btns, text="Limpiar", command=self.limpiar_seleccion,
+                                      fg_color="#e74c3c", hover_color="#c0392b", height=40, width=80)
+        self.btn_clear.pack(side="left", padx=10)
 
         self.lbl_file = ctk.CTkLabel(self.f_card, text="Ningún archivo cargado", font=("", 11, "italic"))
         self.lbl_file.pack(pady=(0, 15))
@@ -32,7 +37,7 @@ class AuditFrame(ctk.CTkFrame):
 
         self.btn_run = ctk.CTkButton(self, text="GENERAR DIAGNÓSTICO", 
                                     state="disabled", command=self.ejecutar,
-                                    fg_color="#9b59b6", hover_color="#8e44ad",
+                                    fg_color="#9b59b6", hover_color="#8e44ad", text_color_disabled=("#bdc3c7", "#7f8c8d"),
                                     height=60, width=400, font=("Roboto", 16, "bold"))
         self.btn_run.pack(pady=20)
 
@@ -47,6 +52,12 @@ class AuditFrame(ctk.CTkFrame):
             self.lbl_file.configure(text=os.path.basename(path), text_color="#9b59b6")
             self.btn_run.configure(state="normal")
             self.txt_reporte.delete("1.0", "end")
+
+    def limpiar_seleccion(self):
+        self.ruta_archivo = ""
+        self.lbl_file.configure(text="Ningún archivo cargado", text_color=("#57606a", "#8b949e"))
+        self.btn_run.configure(state="disabled")
+        self.txt_reporte.delete("1.0", "end")
 
     def ejecutar(self):
         self.txt_reporte.delete("1.0", "end")

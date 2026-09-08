@@ -17,12 +17,17 @@ class CleanFrame(ctk.CTkFrame):
                      command=self.crear_prueba, fg_color="transparent", 
                      border_width=1, text_color="gray").pack(pady=5)
 
-        self.f_card = ctk.CTkFrame(self, fg_color=("#dfe6e9", "#2c3e50"), corner_radius=15)
+        self.f_card = ctk.CTkFrame(self, fg_color=("#f6f8fa", "#161b22"), corner_radius=15)
         self.f_card.pack(pady=20, padx=60, fill="x")
 
-        self.btn_select = ctk.CTkButton(self.f_card, text="SELECCIONAR ARCHIVO LENTO", 
+        self.f_btns = ctk.CTkFrame(self.f_card, fg_color="transparent")
+        self.f_btns.pack(pady=20)
+        self.btn_select = ctk.CTkButton(self.f_btns, text="SELECCIONAR ARCHIVO LENTO", 
                                        command=self.seleccionar, fg_color="#34495e", height=40)
-        self.btn_select.pack(pady=20)
+        self.btn_select.pack(side="left", padx=10)
+        self.btn_clear = ctk.CTkButton(self.f_btns, text="Limpiar", command=self.limpiar_seleccion,
+                                      fg_color="#e74c3c", hover_color="#c0392b", height=40, width=80)
+        self.btn_clear.pack(side="left", padx=10)
 
         self.lbl_file = ctk.CTkLabel(self.f_card, text="Esperando archivo...", font=("", 11, "italic"))
         self.lbl_file.pack(pady=(0, 15))
@@ -33,7 +38,8 @@ class CleanFrame(ctk.CTkFrame):
 
         self.btn_clean = ctk.CTkButton(self, text="INICIAR OPTIMIZACIÓN", 
                                       state="disabled", command=self.ejecutar,
-                                      fg_color="#27ae60", height=65, width=450, 
+                                      fg_color="#27ae60", text_color_disabled=("#bdc3c7", "#7f8c8d"),
+                                      height=65, width=450, 
                                       font=("Roboto", 18, "bold"))
         self.btn_clean.pack(pady=30)
 
@@ -43,6 +49,11 @@ class CleanFrame(ctk.CTkFrame):
             self.ruta_archivo = path
             self.lbl_file.configure(text=os.path.basename(path), text_color=("#2ecc71", "#2ecc71"))
             self.btn_clean.configure(state="normal")
+
+    def limpiar_seleccion(self):
+        self.ruta_archivo = ""
+        self.lbl_file.configure(text="Esperando archivo...", text_color=("#57606a", "#8b949e"))
+        self.btn_clean.configure(state="disabled")
 
     def crear_prueba(self):
         path = clean_logic.generar_archivo_basura()

@@ -16,12 +16,17 @@ class RepairFrame(ctk.CTkFrame):
                      font=("Roboto", 13)).pack(pady=(0, 20))
 
         # --- PANEL DE SELECCIÓN ---
-        self.f_card = ctk.CTkFrame(self, fg_color=("#f9ebea", "#2c1a1a"), corner_radius=15)
+        self.f_card = ctk.CTkFrame(self, fg_color=("#f6f8fa", "#161b22"), corner_radius=15)
         self.f_card.pack(pady=10, padx=60, fill="x")
 
-        self.btn_select = ctk.CTkButton(self.f_card, text="SELECCIONAR ARCHIVO DAÑADO", 
+        self.f_btns = ctk.CTkFrame(self.f_card, fg_color="transparent")
+        self.f_btns.pack(pady=20)
+        self.btn_select = ctk.CTkButton(self.f_btns, text="SELECCIONAR ARCHIVO DAÑADO", 
                                        command=self.seleccionar, fg_color="#c0392b", height=40)
-        self.btn_select.pack(pady=20)
+        self.btn_select.pack(side="left", padx=10)
+        self.btn_clear = ctk.CTkButton(self.f_btns, text="Limpiar", command=self.limpiar_seleccion,
+                                      fg_color="#95a5a6", hover_color="#7f8c8d", height=40, width=80)
+        self.btn_clear.pack(side="left", padx=10)
 
         self.lbl_file = ctk.CTkLabel(self.f_card, text="Esperando archivo...", font=("", 11, "italic"))
         self.lbl_file.pack(pady=(0, 15))
@@ -33,7 +38,7 @@ class RepairFrame(ctk.CTkFrame):
         # Botón Principal de Rescate
         self.btn_rescue = ctk.CTkButton(self, text="INICIAR EXTRACCIÓN DE DATOS", 
                                        state="disabled", command=self.ejecutar_rescate,
-                                       fg_color="#e74c3c", hover_color="#c0392b",
+                                       fg_color="#e74c3c", hover_color="#c0392b", text_color_disabled=("#bdc3c7", "#7f8c8d"),
                                        height=65, width=450, font=("Roboto", 18, "bold"))
         self.btn_rescue.pack(pady=20)
 
@@ -50,6 +55,11 @@ class RepairFrame(ctk.CTkFrame):
             self.ruta_archivo = path
             self.lbl_file.configure(text=os.path.basename(path), text_color="#e74c3c")
             self.btn_rescue.configure(state="normal")
+
+    def limpiar_seleccion(self):
+        self.ruta_archivo = ""
+        self.lbl_file.configure(text="Esperando archivo...", text_color=("#57606a", "#8b949e"))
+        self.btn_rescue.configure(state="disabled")
 
     def ejecutar_rescate(self):
         self.btn_rescue.configure(state="disabled", text="RESCATANDO...")

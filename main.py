@@ -2,6 +2,7 @@ import customtkinter as ctk
 from tkinter import messagebox
 import os
 import sys
+import json
 
 # Importación de módulos de interfaz
 import sync_ui, unlock_ui, clean_ui, repair_ui, audit_ui
@@ -20,12 +21,12 @@ class ExcelUltraApp(ctk.CTk):
 
         # --- SIDEBAR (Paleta Plateado Metalizado en modo Light) ---
         # Color Light: #e5e7eb (Plateado) | Color Dark: #1a1a1a (Gris Profundo)
-        self.sidebar = ctk.CTkFrame(self, width=260, corner_radius=0, fg_color=("#e5e7eb", "#1a1a1a"))
+        self.sidebar = ctk.CTkFrame(self, width=260, corner_radius=0, fg_color=("#f6f8fa", "#161b22"))
         self.sidebar.grid(row=0, column=0, sticky="nsew")
         
         ctk.CTkLabel(self.sidebar, text="EXCEL ULTRA", 
                      font=("Roboto", 24, "bold"),
-                     text_color=("#374151", "white")).pack(pady=(30, 40))
+                     text_color=("#24292f", "#c9d1d9")).pack(pady=(30, 40))
 
         # --- BOTONES DE NAVEGACIÓN ---
         self.btns = {}
@@ -40,7 +41,7 @@ class ExcelUltraApp(ctk.CTk):
         for texto, id_mod in modulos:
             btn = ctk.CTkButton(self.sidebar, text=texto, anchor="w", 
                                 fg_color="transparent",
-                                text_color=("#1f2937", "white"), 
+                                text_color=("#24292f", "#c9d1d9"), 
                                 height=45,
                                 font=("Roboto", 14),
                                 command=lambda m=id_mod: self.cambiar_modulo(m))
@@ -71,14 +72,14 @@ class ExcelUltraApp(ctk.CTk):
         # Botón Cambio de Tema
         self.btn_tema = ctk.CTkButton(self.footer, text="Cambiar Tema", 
                                      command=self.toggle_tema,
-                                     fg_color=("#d1d5db", "#2f3640"),
-                                     text_color=("#1f2937", "white"),
+                                     fg_color=("#d0d7de", "#30363d"),
+                                     text_color=("#24292f", "#c9d1d9"),
                                      height=32)
         self.btn_tema.pack(fill="x")
 
         # --- CONTENEDOR PRINCIPAL ---
         # Corregido: Usamos sólidos en ambos para evitar el ValueError de transparencia
-        self.contenedor = ctk.CTkFrame(self, fg_color=("#f3f4f6", "#0f0f0f"))
+        self.contenedor = ctk.CTkFrame(self, fg_color=("#ffffff", "#0d1117"))
         self.contenedor.grid(row=0, column=1, sticky="nsew", padx=20, pady=20)
         
         self.cambiar_modulo("sync")
@@ -134,15 +135,19 @@ class ExcelUltraApp(ctk.CTk):
         for w in self.contenedor.winfo_children(): 
             w.destroy()
             
-        colores = {
-            "sync": "#3498db", "unlock": "#e67e22", 
-            "clean": "#2ecc71", "repair": "#e74c3c", 
-            "audit": "#9b59b6"
-        }
+        try:
+            with open("styles.json", "r", encoding="utf-8") as f:
+                colores = json.load(f).get("theme", {})
+        except FileNotFoundError:
+            colores = {
+                "sync": "#3498db", "unlock": "#e67e22", 
+                "clean": "#2ecc71", "repair": "#e74c3c", 
+                "audit": "#9b59b6"
+            }
         
         # Resetear estilos de botones (Estilo metalizado para no seleccionados)
         for k, b in self.btns.items(): 
-            b.configure(fg_color="transparent", text_color=("#1f2937", "white"))
+            b.configure(fg_color="transparent", text_color=("#24292f", "#c9d1d9"))
             
         # Resaltar botón activo
         self.btns[nombre].configure(fg_color=colores[nombre], text_color="white")

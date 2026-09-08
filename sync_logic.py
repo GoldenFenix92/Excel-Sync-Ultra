@@ -6,6 +6,10 @@ import shutil
 import tempfile
 import time
 import psutil
+import logging
+
+logging.basicConfig(filename="error.log", level=logging.ERROR, 
+                    format="%(asctime)s - %(levelname)s - %(message)s")
 
 def normalizar_para_match(texto):
     """Normaliza el CONTENIDO de las celdas para comparar personas."""
@@ -17,27 +21,23 @@ def normalizar_para_match(texto):
     palabras = sorted([p for p in texto.split() if p])
     return " ".join(palabras)
 
-def matar_excel_bloqueado(ruta_objetivo):
+def matar_excel_por_pid(pid):
     try:
-        nombre_archivo = os.path.basename(ruta_objetivo).lower()
-        for proc in psutil.process_iter(['pid', 'name', 'open_files']):
-            try:
-                if "excel" in proc.info['name'].lower():
-                    for f in (proc.info['open_files'] or []):
-                        if nombre_archivo in f.path.lower():
-                            proc.kill()
-                            time.sleep(1)
-            except: continue
-    except: pass
+        proc = psutil.Process(pid)
+        proc.kill()
+    except Exception as e:
+        logging.error(f"Error al matar proceso {pid}: {e}")
 
 def crear_copia_temporal(ruta_original):
     try:
-        id_unico = int(time.time() * 1000)
-        nombre_archivo = f"tmp_{id_unico}_{os.path.basename(ruta_original)}"
-        ruta_temp = os.path.join(tempfile.gettempdir(), nombre_archivo)
+        ext = os.path.splitext(ruta_original)[1]
+        with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as tmp:
+            ruta_temp = tmp.name
         shutil.copy2(ruta_original, ruta_temp)
         return ruta_temp
-    except: return None
+    except Exception as e:
+        logging.error(f"Error creando copia temporal de {ruta_original}: {e}")
+        return None
 
 def obtener_hojas(ruta_archivo):
     tmp_path = crear_copia_temporal(ruta_archivo)
@@ -90,6 +90,7 @@ def procesar_actualizacion(ruta_nat, hoja_nat, ruta_ext, hoja_ext, col_llave_nat
     app = None
     try:
         app = xw.App(visible=False, add_book=False)
+        app_pid = app.pid
         app.display_alerts = False
         wb_nat = app.books.open(tmp_nat)
         sh_nat = wb_nat.sheets[hoja_nat]
@@ -181,13 +182,17 @@ def procesar_actualizacion(ruta_nat, hoja_nat, ruta_ext, hoja_ext, col_llave_nat
         wb_ext.close()
         app.quit()
         time.sleep(0.5)
-        matar_excel_bloqueado(ruta_nat)
+        matar_excel_por_pid(app_pid)
         shutil.copy2(tmp_nat, ruta_nat)
         
         return f"Proceso Exitoso:\n- {count_actualizados} Actualizaciones\n- {count_nuevos} Registros nuevos acumulados."
 
     except Exception as e:
-        if app: app.quit()
+        logging.error(f"Error Crítico en procesar_actualizacion: {str(e)}")
+        if app:
+            try: app.quit()
+            except: pass
+            matar_excel_por_pid(app_pid)
         return f"Error Crítico: {str(e)}"
     finally:
         for f in [tmp_nat, tmp_ext]:

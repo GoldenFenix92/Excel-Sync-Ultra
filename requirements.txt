@@ -3,3 +3,4 @@ xlwings
 pandas
 psutil
 openpyxl
+pytest

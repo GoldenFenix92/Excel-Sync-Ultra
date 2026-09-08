@@ -1,0 +1,9 @@
+{
+  "theme": {
+    "sync": "#3498db",
+    "unlock": "#e67e22",
+    "clean": "#2ecc71",
+    "repair": "#e74c3c",
+    "audit": "#9b59b6"
+  }
+}
