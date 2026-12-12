@@ -1,0 +1,219 @@
+"""Vista de recuperación y reparación (Fase 2 — Módulos y características dinámicas).
+
+Crea la UI del módulo Repair como un ft.Control de Flet.
+No modifica archivos existentes (*_ui.py, *_logic.py, main.py, ui_theme.py).
+"""
+
+import flet as ft
+
+from ui_theme_flet import (
+    REPAIR,
+    EstadoUI,
+    obtener_color_modulo,
+)
+import services.repair_service as repair_service
+
+
+def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -> ft.Control:
+    """Construye y devuelve la vista de reparación como ft.Control.
+
+    Args:
+        page: página de Flet.
+        estado: instancia de EstadoUI (para snack_bar y mensajes).
+        on_archivo_seleccionado: callback opcional (ruta, tipo) llamado al
+            seleccionar un archivo.
+
+    Returns:
+        ft.Control (ft.Column) con la vista completa de Repair.
+    """
+
+    # ------------------------------------------------------------------
+    # Selector de archivo
+    # ------------------------------------------------------------------
+    file_picker = ft.FilePicker()
+    page.overlay.append(file_picker)
+
+    txt_archivo = ft.Text("Ningún archivo seleccionado", size=12, color=ft.colors.ON_SURFACE_VARIANT)
+
+    # ------------------------------------------------------------------
+    # Progreso y estado
+    # ------------------------------------------------------------------
+    progreso = ft.ProgressBar(visible=False, value=0, color=REPAIR, bgcolor=ft.colors.SURFACE_VARIANT)
+    txt_estado = ft.Text("Listo", size=13, color=ft.colors.ON_SURFACE_VARIANT)
+
+    # ------------------------------------------------------------------
+    # Callback FilePicker
+    # ------------------------------------------------------------------
+    def _on_result(e: ft.FilePickerResultEvent):
+        if e.files:
+            ruta = e.files[0].path
+            txt_archivo.value = ruta
+            page.update()
+            if on_archivo_seleccionado:
+                try:
+                    on_archivo_seleccionado(ruta, "target")
+                except Exception as ex:
+                    estado.mostrar_mensaje(f"Error callback: {ex}", "error")
+
+    file_picker.on_result = _on_result
+
+    # ------------------------------------------------------------------
+    # Acción: Rescatar datos forense
+    # ------------------------------------------------------------------
+    def _rescatar(e):
+        ruta = txt_archivo.value
+        if not ruta:
+            estado.mostrar_mensaje("Seleccione un archivo Excel (.xlsx).", "advertencia")
+            return
+
+        progreso.visible = True
+        progreso.value = 0
+        txt_estado.value = "Rescatando datos forense..."
+        page.update()
+
+        def _ejecutar():
+            try:
+                exito, resultado = repair_service.recuperar_datos_forense(
+                    page=page,
+                    ruta_original=ruta,
+                    progreso_control=progreso,
+                )
+                progreso.value = 1
+                if exito:
+                    txt_estado.value = "Rescate completado"
+                    estado.mostrar_mensaje(f"Datos rescatados:\n{resultado}", "exito")
+                else:
+                    txt_estado.value = "Error al rescatar"
+                    estado.mostrar_mensaje(resultado or "Error desconocido.", "error")
+            except Exception as ex:
+                txt_estado.value = "Excepción al rescatar"
+                progreso.visible = False
+                estado.mostrar_mensaje(f"Excepción: {ex}", "error")
+            finally:
+                page.update()
+
+        page.run_thread(_ejecutar)
+
+    btn_rescatar = ft.ElevatedButton(
+        text="Rescatar datos",
+        icon=ft.icons.SAVE,
+        bgcolor=REPAIR,
+        color=ft.colors.WHITE,
+        on_click=_rescatar,
+    )
+
+    # ------------------------------------------------------------------
+    # Acción: Convertir a moderno
+    # ------------------------------------------------------------------
+    def _convertir(e):
+        ruta = txt_archivo.value
+        if not ruta:
+            estado.mostrar_mensaje("Seleccione un archivo Excel (.xlsx).", "advertencia")
+            return
+
+        progreso.visible = True
+        progreso.value = 0
+        txt_estado.value = "Convirtiendo a formato moderno..."
+        page.update()
+
+        def _ejecutar():
+            try:
+                exito, resultado = repair_service.convertir_a_moderno(
+                    page=page,
+                    ruta_original=ruta,
+                    progreso_control=progreso,
+                )
+                progreso.value = 1
+                if exito:
+                    txt_estado.value = "Conversión completada"
+                    estado.mostrar_mensaje(f"Archivo moderno generado:\n{resultado}", "exito")
+                else:
+                    txt_estado.value = "Error al convertir"
+                    estado.mostrar_mensaje(resultado or "Error desconocido.", "error")
+            except Exception as ex:
+                txt_estado.value = "Excepción al convertir"
+                progreso.visible = False
+                estado.mostrar_mensaje(f"Excepción: {ex}", "error")
+            finally:
+                page.update()
+
+        page.run_thread(_ejecutar)
+
+    btn_convertir = ft.ElevatedButton(
+        text="Convertir moderno",
+        icon=ft.icons.UPDATE,
+        bgcolor=REPAIR,
+        color=ft.colors.WHITE,
+        on_click=_convertir,
+    )
+
+    # ------------------------------------------------------------------
+    # Encabezado
+    # ------------------------------------------------------------------
+    encabezado = ft.Container(
+        content=ft.Row(
+            [
+                ft.Container(width=4, height=32, bgcolor=REPAIR, border_radius=2),
+                ft.Column(
+                    [
+                        ft.Text("Recuperación y reparación", size=20, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+                        ft.Text("Rescata datos de archivos corruptos o convierte a formato XLSX moderno. Genera archivos nuevos sin modificar el original.",
+                                size=13, color=ft.colors.ON_SURFACE_VARIANT),
+                    ],
+                    spacing=2,
+                ),
+            ],
+            spacing=12,
+        ),
+        padding=16,
+        bgcolor=ft.colors.SURFACE,
+        border_radius=12,
+    )
+
+    # ------------------------------------------------------------------
+    # Cuerpo
+    # ------------------------------------------------------------------
+    cuerpo = ft.Column(
+        [
+            encabezado,
+            ft.Container(
+                content=ft.Column(
+                    [
+                        ft.ElevatedButton(
+                            "Seleccionar archivo",
+                            icon=ft.icons.FOLDER,
+                            on_click=lambda _: file_picker.pick_files(allow_multiple=False),
+                        ),
+                        ft.Container(height=8),
+                        txt_archivo,
+                    ],
+                    spacing=4,
+                ),
+                border_radius=12,
+                bgcolor=ft.colors.SURFACE_VARIANT,
+                padding=16,
+                border=ft.border.all(1, ft.colors.OUTLINE_VARIANT),
+            ),
+            ft.Container(height=12),
+            ft.Text("Acciones", size=15, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+            ft.Container(height=8),
+            ft.Row(
+                [btn_rescatar, btn_convertir],
+                spacing=12,
+                wrap=True,
+            ),
+            ft.Container(height=10),
+            progreso,
+            txt_estado,
+        ],
+        expand=True,
+        scroll=ft.ScrollMode.AUTO,
+        spacing=4,
+    )
+
+    return cuerpo
+
+
+def crear_repair_view(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -> ft.Control:
+    """Alias público para crear la vista de reparación."""
+    return crear_vista(page, estado, on_archivo_seleccionado)
