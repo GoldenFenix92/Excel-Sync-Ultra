@@ -6,6 +6,7 @@ import json
 # Importación de módulos de interfaz
 import sync_ui, unlock_ui, clean_ui, repair_ui, audit_ui
 import ui_theme
+from ui_theme import TEMAS, cambiar_tema, obtener_tema, es_tema_claro
 
 # Ruta de recursos compatible con PyInstaller (onedir/onefile)
 def resource_path(nombre: str) -> str:
@@ -52,7 +53,7 @@ class ExcelUltraApp(ttk.Window):
         except Exception:
             pass
 
-        ui_theme.configurar_estilos()
+        ui_theme.configurar_estilos(obtener_tema())
 
         # Configuración de redimensionamiento
         self.grid_columnconfigure(1, weight=1)
@@ -137,6 +138,21 @@ class ExcelUltraApp(ttk.Window):
             style="SidebarMuted.TLabel"
         ).pack(anchor="w")
 
+        ttk.Separator(pie, orient="horizontal").pack(
+            fill="x", pady=(12, 0)
+        )
+        tema_frame = ttk.Frame(pie)
+        tema_frame.pack(fill="x", pady=(6, 0))
+        self.var_tema = ttk.StringVar(value="Claro" if es_tema_claro() else "Oscuro")
+        self.btn_tema = ttk.Button(
+            tema_frame,
+            textvariable=self.var_tema,
+            command=self._toggle_tema,
+            bootstyle="secondary-outline-toolbutton",
+            padding=(6, 5),
+        )
+        self.btn_tema.pack(fill="x")
+
         # --- CONTENEDOR PRINCIPAL ---
         self.contenedor = ttk.Frame(self, style="Pagina.TFrame")
         self.contenedor.grid(row=0, column=1, sticky="nsew")
@@ -174,6 +190,17 @@ class ExcelUltraApp(ttk.Window):
         for clave, boton in self.btns.items():
             estilo = self._colores_nav[clave] if clave == nombre else "secondary"
             boton.configure(bootstyle=f"{estilo}-outline-toolbutton")
+
+    def _toggle_tema(self) -> None:
+        """Alterna entre tema claro y oscuro y actualiza la interfaz."""
+        nuevo = TEMAS["light"] if es_tema_claro() else TEMAS["dark"]
+        cambiar_tema(nuevo)
+        self.var_tema.set("Claro" if es_tema_claro() else "Oscuro")
+        for pagina in self.paginas.values():
+            pagina.update_idletasks()
+        reporte = getattr(self.paginas["audit"], "txt_reporte", None)
+        if reporte is not None:
+            reporte.aplicar_tema()
 
     def on_close(self) -> None:
         """Manejo de cierre seguro"""
