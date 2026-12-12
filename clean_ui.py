@@ -17,6 +17,7 @@ class CleanFrame(ttk.Frame):
     def __init__(self, master: object, **kwargs: object) -> None:
         """Inicializa la interfaz de limpieza."""
         super().__init__(master, **kwargs)
+        self.bandeja = ui_theme.BandejaUI(self)
         self.ruta_archivo = ""
         self.tamano_antes = 0
         self.prog_var = ttk.DoubleVar(value=0)
@@ -139,7 +140,7 @@ class CleanFrame(ttk.Frame):
         except Exception as exc:
             ruta, error = "", str(exc)
 
-        self.after(0, self._fin_prueba, ruta, error)
+        self.bandeja.enviar(self._fin_prueba, ruta, error)
 
     def _fin_prueba(self, ruta: str, error: str) -> None:
         """Actualiza la interfaz al terminar la generación de prueba."""
@@ -196,7 +197,7 @@ class CleanFrame(ttk.Frame):
         """Ejecuta la limpieza del libro en segundo plano."""
         def actualizar_progreso(valor: float) -> None:
             """Refleja el avance del proceso en la barra."""
-            self.after(0, self.prog_var.set, float(valor))
+            self.bandeja.enviar(self.prog_var.set, float(valor))
 
         try:
             exito, resultado = clean_logic.limpiar_excel_extremo(
@@ -205,7 +206,7 @@ class CleanFrame(ttk.Frame):
         except Exception as error:
             exito, resultado = False, str(error)
 
-        self.after(0, self._fin_limpieza, exito, resultado)
+        self.bandeja.enviar(self._fin_limpieza, exito, resultado)
 
     def _fin_limpieza(self, exito: bool, resultado: str) -> None:
         """Muestra el resultado de la limpieza."""

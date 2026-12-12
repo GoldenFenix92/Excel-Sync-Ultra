@@ -58,6 +58,7 @@ class SyncFrame(ttk.Frame):
     def __init__(self, master: object, **kwargs: object) -> None:
         """Inicializa la interfaz de sincronización."""
         super().__init__(master, **kwargs)
+        self.bandeja = ui_theme.BandejaUI(self)
         self.ruta_ext = ""
         self.ruta_nat = ""
         self.h_ext: list[str] = []
@@ -420,7 +421,7 @@ class SyncFrame(ttk.Frame):
         else:
             mensaje = ""
 
-        self.after(0, self._fin_analisis, headers_ext, headers_nat, mensaje)
+        self.bandeja.enviar(self._fin_analisis, headers_ext, headers_nat, mensaje)
 
     def _fin_analisis(
         self,
@@ -579,7 +580,7 @@ class SyncFrame(ttk.Frame):
         """Ejecuta la sincronización en segundo plano."""
         def actualizar_progreso(valor: float) -> None:
             """Refleja el avance del proceso en la barra."""
-            self.after(0, self.prog_run.set, float(valor))
+            self.bandeja.enviar(self.prog_run.set, float(valor))
 
         try:
             resultado = sync_logic.procesar_actualizacion(
@@ -595,7 +596,7 @@ class SyncFrame(ttk.Frame):
         except Exception as error:
             resultado = f"Error Crítico: {error}"
 
-        self.after(0, self.finalizar, resultado)
+        self.bandeja.enviar(self.finalizar, resultado)
 
     def finalizar(self, mensaje: str) -> None:
         """Muestra el resultado final y restaura los botones."""

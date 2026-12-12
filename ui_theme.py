@@ -6,11 +6,15 @@ claro y oscuro con conmutador dinámico, respetando siempre la paleta de
 marca por módulo definida en styles.json.
 """
 
+import logging
 import os
+import queue
 import tkinter as tk
 from collections.abc import Callable
 
 import ttkbootstrap as ttk
+
+LOG = logging.getLogger(__name__)
 
 PALETA = {
     "sync": "#3498db",
@@ -58,6 +62,53 @@ COLORES = {
 
 def _colores(tema: str) -> dict:
     return COLORES.get(tema, COLORES["darkly"])
+
+
+class BandejaUI:
+    """Cola thread-safe para ejecutar callbacks en el hilo de Tk.
+
+    Tkinter exige que ``after`` y el resto de llamadas a Tcl se hagan desde
+    el hilo principal. Los hilos de trabajo entregan aquí sus callbacks y
+    esta bandeja los ejecuta mediante ``after`` programado en el hilo dueño
+    del widget.
+    """
+
+    def __init__(self, widget: tk.Misc, intervalo_ms: int = 40) -> None:
+        self._widget = widget
+        self._intervalo_ms = intervalo_ms
+        self._cola: queue.Queue = queue.Queue()
+        self._activa = True
+        self._programar()
+
+    def _programar(self) -> None:
+        if not self._activa:
+            return
+        try:
+            self._widget.after(self._intervalo_ms, self._procesar)
+        except tk.TclError:
+            self._activa = False
+
+    def _procesar(self) -> None:
+        if not self._activa:
+            return
+        try:
+            while True:
+                callback, args, kwargs = self._cola.get_nowait()
+                callback(*args, **kwargs)
+        except queue.Empty:
+            pass
+        except Exception as error:  # pragma: no cover - salvaguarda
+            LOG.exception("Error ejecutando callback de UI: %s", error)
+        finally:
+            self._programar()
+
+    def enviar(self, callback: Callable, *args: object, **kwargs: object) -> None:
+        """Encola un callback para que se ejecute en el hilo de Tk."""
+        self._cola.put((callback, args, kwargs))
+
+    def detener(self) -> None:
+        """Detiene el sondeo periódico de la cola."""
+        self._activa = False
 
 
 def configurar_estilos(tema: str = "darkly") -> None:
@@ -305,7 +356,7 @@ def crear_area_reporte(master: object, altura: int = 12) -> AreaReporte:
 
 
 def cambiar_tema(nuevo_tema: str) -> None:
-    """Cambia el tema visual de toda la aplicaciÃ³n y guarda la selecciÃ³n."""
+    """Cambia el tema visual de toda la aplicación y guarda la selección."""
     global TEMA_ACTUAL
     if nuevo_tema not in TEMAS.values():
         raise ValueError(f"Tema no soportado: {nuevo_tema}")

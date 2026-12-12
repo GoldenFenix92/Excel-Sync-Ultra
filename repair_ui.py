@@ -17,6 +17,7 @@ class RepairFrame(ttk.Frame):
     def __init__(self, master: object, **kwargs: object) -> None:
         """Inicializa la interfaz de recuperación."""
         super().__init__(master, **kwargs)
+        self.bandeja = ui_theme.BandejaUI(self)
         self.ruta_archivo = ""
         self.prog_var = ttk.DoubleVar(value=0)
         color = ui_theme.PALETA["repair"]
@@ -177,7 +178,7 @@ class RepairFrame(ttk.Frame):
         """Ejecuta la extracción forense en segundo plano."""
         def actualizar_progreso(valor: float) -> None:
             """Refleja el avance del proceso en la barra."""
-            self.after(0, self.prog_var.set, float(valor))
+            self.bandeja.enviar(self.prog_var.set, float(valor))
 
         try:
             exito, resultado = repair_logic.rescatar_datos_crudos(
@@ -186,7 +187,7 @@ class RepairFrame(ttk.Frame):
         except Exception as error:
             exito, resultado = False, str(error)
 
-        self.after(0, self._fin_rescate, exito, resultado, "Rescatado")
+        self.bandeja.enviar(self._fin_rescate, exito, resultado, "Rescatado")
 
     def _fin_rescate(self, exito: bool, resultado: str, estado: str) -> None:
         """Muestra el resultado del rescate forense."""
@@ -244,7 +245,7 @@ class RepairFrame(ttk.Frame):
         except Exception as error:
             exito, resultado = False, str(error)
 
-        self.after(0, self._fin_conversion, exito, resultado)
+        self.bandeja.enviar(self._fin_conversion, exito, resultado)
 
     def _fin_conversion(self, exito: bool, resultado: str) -> None:
         """Muestra el resultado de la conversión."""

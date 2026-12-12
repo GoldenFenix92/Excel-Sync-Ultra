@@ -16,6 +16,7 @@ class AuditFrame(ttk.Frame):
     def __init__(self, master: object, **kwargs: object) -> None:
         """Inicializa la interfaz de auditoría."""
         super().__init__(master, **kwargs)
+        self.bandeja = ui_theme.BandejaUI(self)
         self.ruta_archivo = ""
         self.prog_var = ttk.DoubleVar(value=0)
         color = ui_theme.PALETA["audit"]
@@ -180,7 +181,7 @@ class AuditFrame(ttk.Frame):
         """Ejecuta la auditoría en segundo plano."""
         def actualizar_progreso(valor: float) -> None:
             """Refleja el avance del proceso en la barra."""
-            self.after(0, self.prog_var.set, float(valor))
+            self.bandeja.enviar(self.prog_var.set, float(valor))
 
         try:
             exito, errores, vinculos = audit_logic.auditar_formulas(
@@ -189,7 +190,7 @@ class AuditFrame(ttk.Frame):
         except Exception as error:
             exito, errores, vinculos = False, str(error), []
 
-        self.after(0, self._fin_auditoria, exito, errores, vinculos)
+        self.bandeja.enviar(self._fin_auditoria, exito, errores, vinculos)
 
     def _fin_auditoria(
         self,

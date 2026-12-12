@@ -1,6 +1,8 @@
 """Pruebas de regresion para widgets ttkbootstrap."""
 
 import ast
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -86,3 +88,47 @@ def test_navegacion_cambia_de_pagina() -> None:
             assert app.paginas[nombre].winfo_manager() == "pack"
     finally:
         app.destroy()
+
+
+def test_ui_no_programa_after_desde_hilos() -> None:
+    """Los hilos deben usar BandejaUI, no llamar self.after directamente."""
+    ofensores = [
+        archivo.name
+        for archivo in UI_FILES
+        if "self.after(" in archivo.read_text(encoding="utf-8")
+    ]
+    assert not ofensores, "UIs con self.after directo: " + ", ".join(ofensores)
+
+
+def test_bandeja_ui_ejecuta_callbacks_desde_hilos() -> None:
+    """Un callback encolado desde otro hilo debe correr en el hilo de Tk."""
+    ttk = pytest.importorskip("ttkbootstrap")
+    try:
+        import ui_theme
+    except Exception as error:  # pragma: no cover - entorno sin Tk
+        pytest.skip(f"No se pudo importar ui_theme: {error}")
+
+    try:
+        ventana = ttk.Window(themename=ui_theme.TEMAS["light"])
+    except Exception as error:  # pragma: no cover - entorno sin display
+        pytest.skip(f"Tk no disponible: {error}")
+
+    bandeja = ui_theme.BandejaUI(ventana, intervalo_ms=10)
+    try:
+        ventana.withdraw()
+        recibido: list[str] = []
+        hilo = threading.Thread(
+            target=bandeja.enviar, args=(recibido.append, "ok"), daemon=True
+        )
+        hilo.start()
+        hilo.join()
+
+        inicio = time.monotonic()
+        while not recibido and time.monotonic() - inicio < 2:
+            ventana.update()
+            time.sleep(0.01)
+
+        assert recibido == ["ok"]
+    finally:
+        bandeja.detener()
+        ventana.destroy()
