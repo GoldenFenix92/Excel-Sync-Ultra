@@ -6,6 +6,9 @@
 - **Cambios**: Prohibido modificar datos originales; generar siempre archivos de salida.
 - **Verificacion**: Validar cambios mediante la UI y `generador_test.py`.
 - **Comunicacion**: Respuestas concisas, directas y sin preambulos innecesarios.
+- **Git**: Commitear cada cambio verificado. **Nunca** hacer `push` sin que el
+  usuario lo autorice explicitamente en ese momento (ver
+  `.agents/rules/git-workflow.md`).
 
 ## Core Architecture
 - **Type**: Desktop Application (Python + `ttkbootstrap`).
