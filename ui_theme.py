@@ -48,7 +48,7 @@ COLORES = {
         "reporte_insert": "#c9d1d9",
         "reporte_sel": "#3d4451",
     },
-    "bootstrap-light": {
+    "minty-light": {
         "texto": "#2c3e50",
         "tenue": "#6c757d",
         "sidebar": "#f8f9fa",
