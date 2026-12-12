@@ -9,6 +9,9 @@
 - **Git**: Commitear cada cambio verificado. **Nunca** hacer `push` sin que el
   usuario lo autorice explicitamente en ese momento (ver
   `.agents/rules/git-workflow.md`).
+- **Bucles**: Tras **10 intentos fallidos** sobre el mismo problema, detenerse y
+  cambiar de modelo entregando el contexto acumulado (ver
+  `.agents/rules/infinite-loop-prevention.md`).
 
 ## Core Architecture
 - **Type**: Desktop Application (Python + `ttkbootstrap`).
