@@ -32,14 +32,14 @@ FUENTE = "Roboto"
 FUENTE_MONO = "Consolas"
 
 TEMAS = {
-    "dark": "darkly",
-    "light": "bootstrap-light",
+    "dark": "minty-dark",
+    "light": "minty-light",
 }
 
-TEMA_ACTUAL = "darkly"
+TEMA_ACTUAL = "minty-dark"
 
 COLORES = {
-    "darkly": {
+    "minty-dark": {
         "texto": "#c9d1d9",
         "tenue": "#8b949e",
         "sidebar": "#2b2b2b",
@@ -61,7 +61,7 @@ COLORES = {
 
 
 def _colores(tema: str) -> dict:
-    return COLORES.get(tema, COLORES["darkly"])
+    return COLORES.get(tema, COLORES["superhero"])
 
 
 class BandejaUI:

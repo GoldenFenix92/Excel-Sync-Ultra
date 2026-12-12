@@ -24,7 +24,7 @@ def load_styles() -> dict:
     except FileNotFoundError:
         return {
             "version": "3.0.0",
-            "theme": "darkly",
+            "theme": "minty-dark",
             "bootstyle": {
                 "sync": "primary",
                 "unlock": "warning",

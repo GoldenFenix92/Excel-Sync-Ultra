@@ -618,7 +618,7 @@ class SyncFrame(ttk.Frame):
 
 
 if __name__ == "__main__":
-    app = ttk.Window(themename="darkly")
+    app = ttk.Window(themename=ui_theme.TEMAS["dark"])
     ui_theme.configurar_estilos()
     frame = SyncFrame(app)
     frame.pack(fill="both", expand=True)

@@ -21,6 +21,10 @@ PATRON_CELDA = re.compile(
 PATRON_VALOR = re.compile(r"<v>(.*?)</v>", re.DOTALL)
 PATRON_TEXTO = re.compile(r"<t[^>]*>(.*?)</t>", re.DOTALL)
 
+# Límite máximo de filas para rescate forense.
+# Evita que celdas aisladas en filas altas consuman memoria.
+MAX_FILAS_RESCATE = 100_000
+
 
 def _nombres_hojas(tmp_dir: str) -> list[str]:
     """Extrae los nombres de hojas desde workbook.xml si es legible."""
@@ -59,8 +63,17 @@ def _decodificar_celda(attrs: str, contenido: str, shared_strings: list[str]) ->
     return ""
 
 
-def _hoja_a_dataframe(xml_content: str, shared_strings: list[str]) -> pd.DataFrame:
-    """Reconstruye una hoja a partir de su XML interno."""
+def _hoja_a_dataframe(
+    xml_content: str,
+    shared_strings: list[str],
+    max_filas: int = MAX_FILAS_RESCATE,
+) -> pd.DataFrame:
+    """Reconstruye una hoja a partir de su XML interno.
+
+    El parámetro max_filas limita la altura máxima de la hoja para evitar
+    consumos de memoria excesivos en archivos corruptos con celdas aisladas
+    en filas muy altas (ej. celda en F1000000 pero nada más).
+    """
     celdas: dict[tuple[int, int], str] = {}
 
     for referencia, attrs, contenido in PATRON_CELDA.findall(xml_content):
@@ -69,6 +82,8 @@ def _hoja_a_dataframe(xml_content: str, shared_strings: list[str]) -> pd.DataFra
             continue
         columna = column_index_from_string(coincidencia.group(1))
         fila = int(coincidencia.group(2))
+        if fila > max_filas:
+            continue
         valor = _decodificar_celda(attrs, contenido, shared_strings)
         if valor != "":
             celdas[(fila, columna)] = valor
@@ -76,7 +91,7 @@ def _hoja_a_dataframe(xml_content: str, shared_strings: list[str]) -> pd.DataFra
     if not celdas:
         return pd.DataFrame()
 
-    max_fila = max(fila for fila, _ in celdas)
+    max_fila = min(max(filas for filas, _ in celdas), max_filas)
     max_columna = max(columna for _, columna in celdas)
     grid = [["" for _ in range(max_columna)] for _ in range(max_fila)]
 
@@ -126,6 +141,10 @@ def rescatar_datos_crudos(
         )
         datos_finales: dict[str, pd.DataFrame] = {}
 
+        # Calcular cuántas hojas hay para distribuir progreso equitativamente
+        total_hojas = len(archivos_xml)
+        progreso_por_hoja = (0.9 - 0.5) / total_hojas if total_hojas > 0 else 0.4
+
         for indice, archivo_xml in enumerate(archivos_xml):
             path_hoja = os.path.join(hojas_dir, archivo_xml)
             with open(path_hoja, "r", encoding="utf-8", errors="ignore") as archivo:
@@ -133,6 +152,10 @@ def rescatar_datos_crudos(
 
             df = _hoja_a_dataframe(xml_content, shared_strings)
             if df.empty:
+                # Aún así actualizar progreso para no quedarse atado
+                progreso_actual = 0.5 + (indice + 1) * progreso_por_hoja
+                if progreso_callback:
+                    progreso_callback(min(progreso_actual, 0.9))
                 continue
 
             if indice < len(nombres_hojas) and nombres_hojas[indice].strip():
@@ -141,6 +164,9 @@ def rescatar_datos_crudos(
                 nombre_hoja = archivo_xml.replace(".xml", "")
 
             datos_finales[nombre_hoja] = df
+
+            if progreso_callback:
+                progreso_callback(0.5 + (indice + 1) * progreso_por_hoja)
 
         # 3. Guardar rescate
         if not datos_finales:

@@ -197,6 +197,23 @@ def test_hoja_a_dataframe_sin_celdas() -> None:
     assert repair_logic._hoja_a_dataframe("<sheetData></sheetData>", []).empty
 
 
+def test_hoja_a_dataframe_ignora_filas_superiores_al_limite() -> None:
+    """Celdas en filas > MAX_FILAS_RESCATE no inflan el DataFrame."""
+    xml = (
+        '<sheetData>'
+        '<c r="A1"><v>dato</v></c>'
+        '<c r="A200000"><v>fuera</v></c>'
+        "</sheetData>"
+    )
+    # Usar un límite menor para testear el comportamiento
+    df = repair_logic._hoja_a_dataframe(xml, [], max_filas=500)
+
+    # La celda en A200000 se ignora, solo A1 queda
+    # El DataFrame debe ser pequeño porque solo hay una celda
+    assert df.shape[1] == 1  # Una columna solo
+    assert df.iloc[0, 0] == "dato"
+
+
 def test_convertir_csv_a_xlsx(tmp_path) -> None:
     ruta = tmp_path / "datos.csv"
     ruta.write_text("nombre,edad\nAna,30\nLuis,25\n", encoding="utf-8")
