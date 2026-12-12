@@ -8,6 +8,7 @@ import ttkbootstrap as ttk
 from tkinter import filedialog, messagebox
 
 import sync_logic
+import ui_theme
 
 
 class ScrollableFrame(ttk.Frame):
@@ -64,139 +65,231 @@ class SyncFrame(ttk.Frame):
         self.mapeo_widgets: list[dict] = []
         self.prog_scan = ttk.DoubleVar(value=0)
         self.prog_run = ttk.DoubleVar(value=0)
+        color = ui_theme.PALETA["sync"]
 
-        # --- CABECERA ---
-        ttk.Label(
-            self,
-            text="Módulo de Sincronización",
-            font=("Roboto", 26, "bold"),
-        ).pack(pady=(10, 5))
-        ttk.Label(
-            self,
-            text="Sincroniza datos entre Excels de forma inteligente",
-            font=("Roboto", 12),
-        ).pack(pady=(0, 10))
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(0, weight=1)
 
-        # --- SELECCIÓN DE ARCHIVOS ---
-        f_files = ttk.LabelFrame(self, text="Archivos de trabajo", padding=10)
-        f_files.pack(pady=5, padx=20, fill="x")
+        self.cuerpo = ttk.Frame(self, padding=(36, 24))
+        self.cuerpo.grid(row=0, column=0, sticky="nsew")
+
+        ui_theme.crear_encabezado(
+            self.cuerpo,
+            "01",
+            "Sincronización de datos",
+            "Cruza dos libros por una llave y actualiza el destino.",
+            color,
+        ).pack(fill="x", pady=(0, 16))
+
+        # --- 1 · ARCHIVOS ---
+        tarjeta_archivos = ui_theme.Tarjeta(
+            self.cuerpo,
+            "1 · Archivos de trabajo",
+            "El origen aporta los datos; el destino se actualiza sin perder "
+            "su estructura.",
+        )
+        tarjeta_archivos.pack(fill="x")
+
+        grid = ttk.Frame(tarjeta_archivos.cuerpo)
+        grid.pack(fill="x")
+        grid.grid_columnconfigure(1, weight=1)
 
         self.btn_ext = ttk.Button(
-            f_files,
-            text="1. Origen (archivo nuevo)",
+            grid,
+            text="Seleccionar origen",
             command=lambda: self.cargar("ext"),
-            bootstyle="primary",
+            bootstyle="primary-outline",
+            padding=(12, 7),
         )
-        self.btn_ext.grid(row=0, column=0, padx=8, pady=6, sticky="ew")
+        self.btn_ext.grid(row=0, column=0, sticky="w")
+        self.lbl_ext = ttk.Label(
+            grid,
+            text="Ningún archivo seleccionado",
+            style="Caption.TLabel",
+        )
+        self.lbl_ext.grid(row=0, column=1, sticky="w", padx=10)
 
-        self.combo_ext = ttk.Combobox(f_files, width=42, state="readonly")
-        self.combo_ext.grid(row=0, column=1, padx=8, pady=6, sticky="ew")
+        hoja_ext = ttk.Frame(grid)
+        hoja_ext.grid(row=0, column=2, sticky="e")
+        ttk.Label(hoja_ext, text="Hoja", style="Caption.TLabel").pack(
+            side="left", padx=(0, 6)
+        )
+        self.combo_ext = ttk.Combobox(
+            hoja_ext, width=20, state="readonly"
+        )
+        self.combo_ext.pack(side="left")
 
         self.btn_clear_ext = ttk.Button(
-            f_files,
-            text="Limpiar",
+            grid,
+            text="Quitar",
             command=lambda: self.limpiar_seleccion("ext"),
             bootstyle="danger-link",
+            state="disabled",
         )
-        self.btn_clear_ext.grid(row=0, column=2, padx=8, pady=6)
+        self.btn_clear_ext.grid(row=0, column=3, padx=(10, 0), sticky="e")
 
-        ttk.Label(f_files, text="Hoja origen:").grid(
-            row=0, column=3, padx=8, pady=6
+        ui_theme.separador(grid).grid(
+            row=1, column=0, columnspan=4, sticky="ew", pady=8
         )
 
         self.btn_nat = ttk.Button(
-            f_files,
-            text="2. Destino (archivo base)",
+            grid,
+            text="Seleccionar destino",
             command=lambda: self.cargar("nat"),
-            bootstyle="primary",
+            bootstyle="primary-outline",
+            padding=(12, 7),
         )
-        self.btn_nat.grid(row=1, column=0, padx=8, pady=6, sticky="ew")
+        self.btn_nat.grid(row=2, column=0, sticky="w")
+        self.lbl_nat = ttk.Label(
+            grid,
+            text="Ningún archivo seleccionado",
+            style="Caption.TLabel",
+        )
+        self.lbl_nat.grid(row=2, column=1, sticky="w", padx=10)
 
-        self.combo_nat = ttk.Combobox(f_files, width=42, state="readonly")
-        self.combo_nat.grid(row=1, column=1, padx=8, pady=6, sticky="ew")
+        hoja_nat = ttk.Frame(grid)
+        hoja_nat.grid(row=2, column=2, sticky="e")
+        ttk.Label(hoja_nat, text="Hoja", style="Caption.TLabel").pack(
+            side="left", padx=(0, 6)
+        )
+        self.combo_nat = ttk.Combobox(
+            hoja_nat, width=20, state="readonly"
+        )
+        self.combo_nat.pack(side="left")
 
         self.btn_clear_nat = ttk.Button(
-            f_files,
-            text="Limpiar",
+            grid,
+            text="Quitar",
             command=lambda: self.limpiar_seleccion("nat"),
             bootstyle="danger-link",
-        )
-        self.btn_clear_nat.grid(row=1, column=2, padx=8, pady=6)
-
-        ttk.Label(f_files, text="Hoja destino:").grid(
-            row=1, column=3, padx=8, pady=6
-        )
-
-        f_files.grid_columnconfigure(1, weight=1)
-
-        # --- ANÁLISIS DE TABLAS ---
-        self.btn_scan = ttk.Button(
-            self,
-            text="ANALIZAR TABLAS",
-            command=self.iniciar_escaneo,
-            bootstyle="primary-outline",
             state="disabled",
         )
-        self.btn_scan.pack(pady=(10, 4))
+        self.btn_clear_nat.grid(row=2, column=3, padx=(10, 0), sticky="e")
+
+        pie_archivos = ttk.Frame(tarjeta_archivos.cuerpo)
+        pie_archivos.pack(fill="x", pady=(12, 0))
+
+        self.btn_scan = ttk.Button(
+            pie_archivos,
+            text="Analizar tablas",
+            command=self.iniciar_escaneo,
+            bootstyle="primary",
+            state="disabled",
+            padding=(14, 8),
+        )
+        self.btn_scan.pack(side="left")
 
         self.bar_scan = ttk.Progressbar(
-            self,
+            pie_archivos,
             variable=self.prog_scan,
             maximum=1.0,
-            bootstyle="primary-striped",
-            length=420,
+            bootstyle="primary",
         )
-        self.bar_scan.pack(pady=(0, 10))
 
-        # --- LLAVES DE CRUCE ---
-        self.f_keys = ttk.LabelFrame(
-            self, text="Columna llave (identificador único)", padding=10
+        ttk.Label(
+            tarjeta_archivos.cuerpo,
+            text="Detecta encabezados y sugiere el mapeo automáticamente.",
+            style="Caption.TLabel",
+        ).pack(anchor="w", pady=(8, 0))
+
+        # --- 2 · LLAVES ---
+        tarjeta_llaves = ui_theme.Tarjeta(
+            self.cuerpo,
+            "2 · Columnas llave",
+            "Identificador único que relaciona cada fila entre ambos libros.",
         )
-        self.f_keys.pack(pady=5, padx=20, fill="x")
+        tarjeta_llaves.pack(fill="x", pady=10)
 
-        ttk.Label(self.f_keys, text="Llave origen:").grid(
-            row=0, column=0, padx=(10, 5), pady=4, sticky="w"
+        llaves = ttk.Frame(tarjeta_llaves.cuerpo)
+        llaves.pack(fill="x")
+        llaves.grid_columnconfigure(1, weight=1)
+        llaves.grid_columnconfigure(3, weight=1)
+
+        ttk.Label(llaves, text="Origen", style="H2.TLabel").grid(
+            row=0, column=0, sticky="w"
         )
         self.key_ext_ui = ttk.Combobox(
-            self.f_keys, values=[], width=32, state="readonly"
+            llaves, values=[], state="readonly", width=26
         )
-        self.key_ext_ui.grid(row=0, column=1, padx=(0, 20), pady=4, sticky="w")
+        self.key_ext_ui.grid(row=1, column=0, sticky="w", pady=(4, 0))
 
-        ttk.Label(self.f_keys, text="Llave destino:").grid(
-            row=0, column=2, padx=(10, 5), pady=4, sticky="w"
+        ttk.Label(llaves, text="Destino", style="H2.TLabel").grid(
+            row=0, column=2, sticky="w", padx=(24, 0)
         )
         self.key_nat_ui = ttk.Combobox(
-            self.f_keys, values=[], width=32, state="readonly"
+            llaves, values=[], state="readonly", width=26
         )
-        self.key_nat_ui.grid(row=0, column=3, padx=(0, 10), pady=4, sticky="w")
-
-        # --- MAPEO DE COLUMNAS ---
-        self.f_mapping = ttk.LabelFrame(
-            self, text="Mapeo de columnas (destino ← origen)", padding=8
+        self.key_nat_ui.grid(
+            row=1, column=2, sticky="w", padx=(24, 0), pady=(4, 0)
         )
-        self.f_mapping.pack(pady=5, padx=20, fill="both", expand=True)
 
-        self.scroll = ScrollableFrame(self.f_mapping, height=230)
-        self.scroll.pack(fill="both", expand=True)
+        # --- 4 · EJECUCIÓN ---
+        # Se ancla al fondo antes que el mapeo para que nunca quede fuera
+        # de la ventana cuando el listado de columnas crece.
+        ejecucion = ttk.Frame(self.cuerpo, padding=(0, 12, 0, 0))
+        ejecucion.pack(side="bottom", fill="x")
 
-        # --- EJECUCIÓN ---
         self.btn_run = ttk.Button(
-            self,
-            text="INICIAR PROCESO DE ACTUALIZACIÓN",
+            ejecucion,
+            text="Iniciar actualización",
             command=self.ejecutar,
             bootstyle="primary",
             state="disabled",
+            padding=(18, 10),
         )
-        self.btn_run.pack(pady=(12, 6))
+        self.btn_run.pack(side="left")
 
         self.bar_run = ttk.Progressbar(
-            self,
+            ejecucion,
             variable=self.prog_run,
             maximum=1.0,
-            bootstyle="success-striped",
-            length=480,
+            bootstyle="success",
         )
-        self.bar_run.pack(pady=(0, 10))
+
+        # --- 3 · MAPEO ---
+        tarjeta_mapeo = ui_theme.Tarjeta(
+            self.cuerpo,
+            "3 · Mapeo de columnas",
+        )
+        tarjeta_mapeo.pack(fill="both", expand=True)
+
+        cabecera = ttk.Frame(tarjeta_mapeo.cuerpo)
+        cabecera.pack(fill="x", padx=(2, 18), pady=(0, 6))
+        ttk.Label(
+            cabecera, text="INCLUIR", style="Caption.TLabel", width=8
+        ).pack(side="left")
+        ttk.Label(
+            cabecera, text="COLUMNA DESTINO", style="Caption.TLabel"
+        ).pack(side="left")
+        ttk.Label(
+            cabecera, text="COLUMNA ORIGEN", style="Caption.TLabel"
+        ).pack(side="right")
+
+        self.scroll = ScrollableFrame(tarjeta_mapeo.cuerpo, height=170)
+        self.scroll.pack(fill="both", expand=True)
+        self._placeholder_mapeo()
+
+        self.estado = ui_theme.BarraEstado(self, color)
+        self.estado.grid(row=1, column=0, sticky="ew", padx=36, pady=(0, 12))
+        self.status_var = self.estado.var
+
+    def _mostrar_barra(self, cual: str, visible: bool) -> None:
+        """Muestra u oculta la barra de progreso indicada."""
+        barra = self.bar_scan if cual == "scan" else self.bar_run
+        if visible:
+            barra.pack(side="left", fill="x", expand=True, padx=14)
+        else:
+            barra.pack_forget()
+
+    def _placeholder_mapeo(self) -> None:
+        """Muestra un aviso cuando todavía no hay columnas que mapear."""
+        self.scroll.limpiar()
+        ttk.Label(
+            self.scroll.inner,
+            text="Selecciona ambos libros y analiza las tablas "
+            "para ver las columnas disponibles.",
+            style="Tenue.TLabel",
+        ).pack(anchor="w", padx=8, pady=16)
 
     def _archivo_legible(self, ruta: str) -> str:
         """Devuelve el nombre corto de un archivo."""
@@ -232,16 +325,14 @@ class SyncFrame(ttk.Frame):
             self.ruta_ext = ruta
             self.combo_ext.configure(values=hojas)
             self.combo_ext.set(hojas[0])
-            self.btn_ext.configure(
-                text=f"1. Origen: {self._archivo_legible(ruta)}"
-            )
+            self.lbl_ext.configure(text=self._archivo_legible(ruta))
+            self.btn_clear_ext.configure(state="normal")
         else:
             self.ruta_nat = ruta
             self.combo_nat.configure(values=hojas)
             self.combo_nat.set(hojas[0])
-            self.btn_nat.configure(
-                text=f"2. Destino: {self._archivo_legible(ruta)}"
-            )
+            self.lbl_nat.configure(text=self._archivo_legible(ruta))
+            self.btn_clear_nat.configure(state="normal")
 
         self._reset_mapeo()
         self._actualizar_botones()
@@ -252,12 +343,14 @@ class SyncFrame(ttk.Frame):
             self.ruta_ext = ""
             self.combo_ext.configure(values=[])
             self.combo_ext.set("")
-            self.btn_ext.configure(text="1. Origen (archivo nuevo)")
+            self.lbl_ext.configure(text="Ningún archivo seleccionado")
+            self.btn_clear_ext.configure(state="disabled")
         else:
             self.ruta_nat = ""
             self.combo_nat.configure(values=[])
             self.combo_nat.set("")
-            self.btn_nat.configure(text="2. Destino (archivo base)")
+            self.lbl_nat.configure(text="Ningún archivo seleccionado")
+            self.btn_clear_nat.configure(state="disabled")
 
         self._reset_mapeo()
         self._actualizar_botones()
@@ -267,14 +360,17 @@ class SyncFrame(ttk.Frame):
         self.h_ext = []
         self.h_nat = []
         self.mapeo_widgets = []
-        self.scroll.limpiar()
+        self._placeholder_mapeo()
         self.key_ext_ui.configure(values=[])
         self.key_ext_ui.set("")
         self.key_nat_ui.configure(values=[])
         self.key_nat_ui.set("")
         self.prog_scan.set(0)
         self.prog_run.set(0)
+        self._mostrar_barra("scan", False)
+        self._mostrar_barra("run", False)
         self.btn_run.configure(state="disabled")
+        self.estado.set("Listo", "muted")
 
     def _actualizar_botones(self) -> None:
         """Habilita el análisis cuando ambos archivos están cargados."""
@@ -292,12 +388,16 @@ class SyncFrame(ttk.Frame):
         hoja_ext = self.combo_ext.get()
         hoja_nat = self.combo_nat.get()
         if not hoja_ext or not hoja_nat:
-            messagebox.showwarning("Advertencia", "Selecciona una hoja en cada archivo.")
+            messagebox.showwarning(
+                "Advertencia", "Selecciona una hoja en cada archivo."
+            )
             return
 
         self.btn_scan.configure(state="disabled")
         self.btn_run.configure(state="disabled")
         self.prog_scan.set(0.1)
+        self.estado.set("Analizando encabezados...", "busy")
+        self._mostrar_barra("scan", True)
         hilo = threading.Thread(
             target=self._tarea_analisis,
             args=(hoja_ext, hoja_nat),
@@ -330,9 +430,11 @@ class SyncFrame(ttk.Frame):
     ) -> None:
         """Pinta las llaves y el mapeo detectado."""
         self.prog_scan.set(1.0)
+        self._mostrar_barra("scan", False)
 
         if not headers_ext or not headers_nat:
             self.btn_scan.configure(state="normal")
+            self.estado.set("No se detectaron encabezados", "error")
             detalle = f"\n\n{mensaje}" if mensaje else ""
             messagebox.showerror(
                 "Análisis",
@@ -351,13 +453,18 @@ class SyncFrame(ttk.Frame):
         self._dibujar_mapeo()
         self.btn_scan.configure(state="normal")
         self.btn_run.configure(state="normal")
+        self.estado.set(
+            f"Análisis listo · {len(self.h_nat)} columnas en destino", "ok"
+        )
 
     def _elegir_llave(self, headers: list[str]) -> str:
         """Elige una columna llave probable según su nombre."""
         candidatos = ["id", "clave", "codigo", "rfc", "matricula", "folio"]
         for candidato in candidatos:
             for header in headers:
-                if sync_logic.normalizar_para_match(header) == sync_logic.normalizar_para_match(candidato):
+                if sync_logic.normalizar_para_match(
+                    header
+                ) == sync_logic.normalizar_para_match(candidato):
                     return header
         return headers[0] if headers else ""
 
@@ -367,6 +474,7 @@ class SyncFrame(ttk.Frame):
         self.mapeo_widgets = []
 
         if not self.h_nat:
+            self._placeholder_mapeo()
             return
 
         for header_nat in self.h_nat:
@@ -381,28 +489,34 @@ class SyncFrame(ttk.Frame):
             )
 
             fila = ttk.Frame(self.scroll.inner)
-            fila.pack(fill="x", pady=2, padx=4)
+            fila.pack(fill="x", pady=2, padx=2)
 
             var = ttk.BooleanVar(value=bool(coincidencia))
             ttk.Checkbutton(
                 fila,
                 variable=var,
                 bootstyle="primary",
-            ).pack(side="left", padx=(4, 8))
+            ).pack(side="left", padx=(0, 10))
 
-            ttk.Label(fila, text=header_nat, width=30, anchor="w").pack(
-                side="left"
+            ttk.Label(
+                fila,
+                text=header_nat,
+                style="Cuerpo.TLabel",
+                width=26,
+                anchor="w",
+            ).pack(side="left")
+
+            ttk.Label(fila, text="←", style="Tenue.TLabel").pack(
+                side="left", padx=8
             )
-
-            ttk.Label(fila, text="←").pack(side="left", padx=6)
 
             combo = ttk.Combobox(
                 fila,
                 values=self.h_ext,
                 state="readonly",
-                width=30,
+                width=24,
             )
-            combo.pack(side="left", padx=4, fill="x", expand=True)
+            combo.pack(side="left", fill="x", expand=True)
             if coincidencia:
                 combo.set(coincidencia)
             elif self.h_ext:
@@ -442,8 +556,10 @@ class SyncFrame(ttk.Frame):
         hoja_nat = self.combo_nat.get()
         hoja_ext = self.combo_ext.get()
 
-        self.btn_run.configure(state="disabled")
+        self.btn_run.configure(state="disabled", text="Actualizando...")
         self.prog_run.set(0)
+        self.estado.set("Sincronizando datos...", "busy")
+        self._mostrar_barra("run", True)
 
         hilo = threading.Thread(
             target=self._tarea_actualizar,
@@ -483,13 +599,16 @@ class SyncFrame(ttk.Frame):
 
     def finalizar(self, mensaje: str) -> None:
         """Muestra el resultado final y restaura los botones."""
-        self.btn_run.configure(state="normal")
+        self.btn_run.configure(state="normal", text="Iniciar actualización")
         self.prog_run.set(1.0)
+        self._mostrar_barra("run", False)
 
         if mensaje.startswith("Error"):
+            self.estado.set("Error de sincronización", "error")
             messagebox.showerror("Sincronización", mensaje)
             return
 
+        self.estado.set("Sincronización completada", "ok")
         if messagebox.askyesno(
             "Sincronización completada",
             f"{mensaje}\n\n¿Deseas abrir el archivo actualizado?",
@@ -499,6 +618,7 @@ class SyncFrame(ttk.Frame):
 
 if __name__ == "__main__":
     app = ttk.Window(themename="darkly")
+    ui_theme.configurar_estilos()
     frame = SyncFrame(app)
     frame.pack(fill="both", expand=True)
     app.mainloop()

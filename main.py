@@ -5,6 +5,7 @@ import json
 
 # Importación de módulos de interfaz
 import sync_ui, unlock_ui, clean_ui, repair_ui, audit_ui
+import ui_theme
 
 # Ruta de recursos compatible con PyInstaller (onedir/onefile)
 def resource_path(nombre: str) -> str:
@@ -41,7 +42,7 @@ class ExcelUltraApp(ttk.Window):
         """Inicializa la ventana, la navegación y los módulos."""
         # Inicializar con tema ttkbootstrap
         super().__init__(themename=STYLES.get("theme", "darkly"))
-        
+
         self.title(f"ExcelSync Ultra Suite v{STYLES['version']}")
         self.geometry("1250x850")
         self.minsize(1100, 720)
@@ -51,38 +52,65 @@ class ExcelUltraApp(ttk.Window):
         except Exception:
             pass
 
+        ui_theme.configurar_estilos()
+
         # Configuración de redimensionamiento
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
-        
+
         # --- SIDEBAR ---
-        self.sidebar = ttk.Frame(self, width=260)
+        self.sidebar = ttk.Frame(
+            self, width=248, style="Sidebar.TFrame"
+        )
         self.sidebar.grid(row=0, column=0, sticky="nsew")
         self.sidebar.grid_propagate(False)
-        
-        # Logo/Title
+
+        marca = ttk.Frame(self.sidebar, padding=(24, 26, 24, 18))
+        marca.pack(fill="x")
         ttk.Label(
-            self.sidebar, 
-            text="EXCEL ULTRA",
-            font=("Roboto", 24, "bold"),
-            foreground="#c9d1d9"
-        ).pack(pady=(30, 40))
-        
+            marca,
+            text="ExcelSync",
+            font=("Roboto", 19, "bold"),
+            style="Sidebar.TLabel"
+        ).pack(anchor="w")
+        ttk.Label(
+            marca,
+            text="U L T R A   S U I T E",
+            font=("Roboto", 8, "bold"),
+            style="SidebarMuted.TLabel"
+        ).pack(anchor="w", pady=(4, 0))
+
+        ttk.Separator(self.sidebar, orient="horizontal").pack(
+            fill="x", padx=24, pady=(0, 18)
+        )
+
+        ttk.Label(
+            self.sidebar,
+            text="MÓDULOS",
+            font=("Roboto", 8, "bold"),
+            style="SidebarMuted.TLabel"
+        ).pack(anchor="w", padx=24, pady=(0, 8))
+
         # --- BOTONES DE NAVEGACIÓN ---
         self.btn_var = ttk.StringVar(value="sync")
         self.btns = {}
-        
+
         modulos = [
-            ("sync", "Sincronización", "primary"),
-            ("unlock", "Liberación", "warning"),
-            ("clean", "Limpieza", "success"),
-            ("repair", "Reparación", "danger"),
-            ("audit", "Auditoría", "secondary"),
+            ("sync", "01   Sincronización", "primary"),
+            ("unlock", "02   Liberación", "warning"),
+            ("clean", "03   Limpieza", "success"),
+            ("repair", "04   Reparación", "danger"),
+            ("audit", "05   Auditoría", "secondary"),
         ]
-        
-        self.nav_frame = ttk.Frame(self.sidebar)
-        self.nav_frame.pack(fill="both", expand=True, padx=20)
-        
+        self._colores_nav = {
+            nombre: estilo for nombre, _, estilo in modulos
+        }
+
+        self.nav_frame = ttk.Frame(
+            self.sidebar, padding=(16, 0, 16, 0), style="Sidebar.TFrame"
+        )
+        self.nav_frame.pack(fill="x")
+
         for name, text, bootstyle in modulos:
             btn = ttk.Radiobutton(
                 self.nav_frame,
@@ -90,25 +118,39 @@ class ExcelUltraApp(ttk.Window):
                 variable=self.btn_var,
                 value=name,
                 command=lambda n=name: self.cambiar_pagina(n),
-                bootstyle=bootstyle
+                bootstyle="secondary-outline-toolbutton",
+                padding=(12, 10)
             )
-            btn.pack(fill="x", pady=5, padx=10)
+            btn.pack(fill="x", pady=2)
             self.btns[name] = btn
-        
+
+        # --- PIE DEL SIDEBAR ---
+        pie = ttk.Frame(
+            self.sidebar, padding=(24, 16), style="Sidebar.TFrame"
+        )
+        pie.pack(side="bottom", fill="x")
+        ttk.Separator(pie, orient="horizontal").pack(fill="x", pady=(0, 12))
+        ttk.Label(
+            pie,
+            text=f"Versión {STYLES['version']}",
+            font=("Roboto", 8),
+            style="SidebarMuted.TLabel"
+        ).pack(anchor="w")
+
         # --- CONTENEDOR PRINCIPAL ---
-        self.contenedor = ttk.Frame(self)
-        self.contenedor.grid(row=0, column=1, sticky="nsew", padx=10, pady=10)
+        self.contenedor = ttk.Frame(self, style="Pagina.TFrame")
+        self.contenedor.grid(row=0, column=1, sticky="nsew")
         self.contenedor.grid_columnconfigure(0, weight=1)
         self.contenedor.grid_rowconfigure(0, weight=1)
-        
+
         # --- CARGA DE PÁGINA INICIAL ---
         self.paginas = {}
         self.cargar_paginas()
         self.cambiar_pagina("sync")
-        
+
         # Manejo de cierre
         self.protocol("WM_DELETE_WINDOW", self.on_close)
-    
+
     def cargar_paginas(self) -> None:
         """Crea todas las páginas una sola vez para conservar su estado."""
         self.paginas = {
@@ -128,7 +170,11 @@ class ExcelUltraApp(ttk.Window):
             pagina.pack_forget()
         self.paginas[nombre].pack(fill="both", expand=True)
         self.btn_var.set(nombre)
-    
+
+        for clave, boton in self.btns.items():
+            estilo = self._colores_nav[clave] if clave == nombre else "secondary"
+            boton.configure(bootstyle=f"{estilo}-outline-toolbutton")
+
     def on_close(self) -> None:
         """Manejo de cierre seguro"""
         self.destroy()

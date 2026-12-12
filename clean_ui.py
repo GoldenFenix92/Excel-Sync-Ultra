@@ -8,6 +8,7 @@ import ttkbootstrap as ttk
 from tkinter import filedialog, messagebox
 
 import clean_logic
+import ui_theme
 
 
 class CleanFrame(ttk.Frame):
@@ -17,81 +18,74 @@ class CleanFrame(ttk.Frame):
         """Inicializa la interfaz de limpieza."""
         super().__init__(master, **kwargs)
         self.ruta_archivo = ""
+        self.tamano_antes = 0
         self.prog_var = ttk.DoubleVar(value=0)
+        color = ui_theme.PALETA["clean"]
 
-        ttk.Label(
-            self,
-            text="Limpieza Extrema",
-            font=("Roboto", 28, "bold"),
-            foreground="#2ecc71",
-        ).pack(pady=(20, 5))
-        ttk.Label(
-            self,
-            text="Reduce el peso y elimina basura invisible de tus archivos.",
-            font=("Roboto", 13),
-        ).pack(pady=(0, 20))
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(0, weight=1)
 
-        self.btn_prueba = ttk.Button(
-            self,
-            text="Generar archivo de prueba pesado",
-            command=self.crear_prueba,
-            bootstyle="success-link",
+        self.cuerpo = ttk.Frame(self, padding=(36, 28))
+        self.cuerpo.grid(row=0, column=0, sticky="nsew")
+
+        ui_theme.crear_encabezado(
+            self.cuerpo,
+            "03",
+            "Limpieza extrema",
+            "Elimina rangos fantasma y basura invisible para reducir el peso.",
+            color,
+        ).pack(fill="x", pady=(0, 20))
+
+        self.selector = ui_theme.SelectorArchivo(
+            self.cuerpo,
+            "1 · Archivo a optimizar",
+            "Selecciona el libro pesado. El original se conserva intacto.",
+            "Seleccionar Excel",
+            "success",
+            self.seleccionar,
+            self.limpiar,
         )
-        self.btn_prueba.pack(pady=5)
+        self.selector.pack(fill="x")
 
-        # --- TARJETA DE SELECCIÓN ---
-        self.f_card = ttk.LabelFrame(self, text="Archivo a optimizar", padding=15)
-        self.f_card.pack(pady=15, padx=60, fill="x")
-
-        self.lbl_path = ttk.Label(self.f_card, text="Sin archivo seleccionado")
-        self.lbl_path.pack(pady=(0, 10))
-
-        self.f_btns = ttk.Frame(self.f_card)
-        self.f_btns.pack(pady=5)
-
-        self.btn_select = ttk.Button(
-            self.f_btns,
-            text="SELECCIONAR ARCHIVO LENTO",
-            command=self.seleccionar,
-            bootstyle="success",
+        tarjeta = ui_theme.Tarjeta(
+            self.cuerpo,
+            "2 · Optimización",
+            "Se recalculan los rangos usados y se genera "
+            "'nombre_LIMPIO.xlsx'.",
         )
-        self.btn_select.pack(side="left", padx=10)
+        tarjeta.pack(fill="x", pady=12)
 
-        self.btn_clear = ttk.Button(
-            self.f_btns,
-            text="Limpiar",
-            command=self.limpiar,
-            bootstyle="danger-link",
-        )
-        self.btn_clear.pack(side="left", padx=10)
+        acciones = ttk.Frame(tarjeta.cuerpo)
+        acciones.pack(fill="x")
 
-        # --- PROGRESO ---
-        self.bar = ttk.Progressbar(
-            self,
-            variable=self.prog_var,
-            maximum=1.0,
-            bootstyle="success-striped",
-            length=480,
-        )
-        self.bar.pack(pady=15)
-
-        # --- BOTÓN DE EJECUCIÓN ---
         self.btn_run = ttk.Button(
-            self,
-            text="INICIAR OPTIMIZACIÓN",
+            acciones,
+            text="Iniciar optimización",
             command=self.ejecutar,
             bootstyle="success",
             state="disabled",
-            width=300,
+            padding=(18, 10),
         )
-        self.btn_run.pack(pady=10)
+        self.btn_run.pack(side="left")
 
-        self.status_var = ttk.StringVar(value="Listo")
-        ttk.Label(
-            self,
-            textvariable=self.status_var,
-            bootstyle="secondary",
-        ).pack(side="bottom", pady=10)
+        self.btn_prueba = ttk.Button(
+            acciones,
+            text="Generar archivo de prueba",
+            command=self.crear_prueba,
+            bootstyle="success-link",
+        )
+        self.btn_prueba.pack(side="right")
+
+        self.bar = ttk.Progressbar(
+            acciones,
+            variable=self.prog_var,
+            maximum=1.0,
+            bootstyle="success",
+        )
+
+        self.estado = ui_theme.BarraEstado(self, color)
+        self.estado.grid(row=1, column=0, sticky="ew", padx=36, pady=(0, 14))
+        self.status_var = self.estado.var
 
     def seleccionar(self) -> None:
         """Selecciona el libro a limpiar."""
@@ -105,26 +99,32 @@ class CleanFrame(ttk.Frame):
             return
 
         self.ruta_archivo = ruta
-        self.lbl_path.configure(
-            text=os.path.basename(ruta), foreground="#2ecc71"
-        )
-        self.btn_select.configure(state="disabled")
+        self.tamano_antes = os.path.getsize(ruta) if os.path.exists(ruta) else 0
+        meta = f"{self.tamano_antes / 1024:.1f} KB · listo para optimizar"
+        self.selector.mostrar(ruta, meta)
         self.btn_run.configure(state="normal")
-        self.status_var.set("Archivo listo para optimizar")
+        self.estado.set("Archivo listo para optimizar", "ok")
 
     def limpiar(self) -> None:
         """Limpia la selección actual."""
         self.ruta_archivo = ""
-        self.lbl_path.configure(text="Sin archivo seleccionado", foreground="#8b949e")
-        self.btn_select.configure(state="normal")
+        self.selector.limpiar()
         self.btn_run.configure(state="disabled")
         self.prog_var.set(0)
-        self.status_var.set("Listo")
+        self.estado.set("Listo", "muted")
+
+    def _mostrar_barra(self, visible: bool) -> None:
+        """Muestra u oculta la barra de progreso según la actividad."""
+        if visible:
+            self.bar.pack(side="left", fill="x", expand=True, padx=16)
+        else:
+            self.bar.pack_forget()
 
     def crear_prueba(self) -> None:
         """Genera un archivo pesado de prueba."""
         self.btn_prueba.configure(state="disabled")
-        self.status_var.set("Generando archivo de prueba...")
+        self.estado.set("Generando archivo de prueba...", "busy")
+        self._mostrar_barra(True)
         self.bar.configure(mode="indeterminate")
         self.bar.start(10)
 
@@ -146,23 +146,25 @@ class CleanFrame(ttk.Frame):
         self.bar.stop()
         self.bar.configure(mode="determinate")
         self.prog_var.set(0)
+        self._mostrar_barra(False)
         self.btn_prueba.configure(state="normal")
 
         if ruta:
             self.ruta_archivo = ruta
-            self.lbl_path.configure(
-                text=os.path.basename(ruta), foreground="#2ecc71"
+            self.tamano_antes = (
+                os.path.getsize(ruta) if os.path.exists(ruta) else 0
             )
-            self.btn_select.configure(state="disabled")
+            meta = f"{self.tamano_antes / 1024:.1f} KB · archivo de prueba"
+            self.selector.mostrar(ruta, meta)
             self.btn_run.configure(state="normal")
-            self.status_var.set("Archivo de prueba generado")
+            self.estado.set("Archivo de prueba generado", "ok")
             messagebox.showinfo(
                 "Prueba creada",
                 f"Se creó un archivo pesado en:\n{ruta}\n\n"
                 "Úsalo para probar la limpieza.",
             )
         else:
-            self.status_var.set("Error")
+            self.estado.set("Error al generar la prueba", "error")
             messagebox.showerror(
                 "Error",
                 f"No se pudo generar el archivo de prueba:\n{error}",
@@ -179,10 +181,11 @@ class CleanFrame(ttk.Frame):
         ruta = self.ruta_archivo
         self.tamano_antes = os.path.getsize(ruta) if os.path.exists(ruta) else 0
 
-        self.btn_run.configure(state="disabled", text="OPTIMIZANDO...")
-        self.btn_select.configure(state="disabled")
+        self.btn_run.configure(state="disabled", text="Optimizando...")
+        self.btn_prueba.configure(state="disabled")
         self.prog_var.set(0)
-        self.status_var.set("Optimizando archivo...")
+        self.estado.set("Optimizando archivo...", "busy")
+        self._mostrar_barra(True)
 
         hilo = threading.Thread(
             target=self._tarea_limpieza, args=(ruta,), daemon=True
@@ -206,15 +209,20 @@ class CleanFrame(ttk.Frame):
 
     def _fin_limpieza(self, exito: bool, resultado: str) -> None:
         """Muestra el resultado de la limpieza."""
-        self.btn_run.configure(state="normal", text="INICIAR OPTIMIZACIÓN")
+        self.btn_run.configure(state="normal", text="Iniciar optimización")
+        self.btn_prueba.configure(state="normal")
         self.prog_var.set(1.0)
+        self._mostrar_barra(False)
 
         if exito:
             tamano_despues = (
                 os.path.getsize(resultado) if os.path.exists(resultado) else 0
             )
             ahorrado = max(self.tamano_antes - tamano_despues, 0)
-            self.status_var.set("Optimización completada")
+            self.estado.set(
+                f"Optimización completada · ahorro {ahorrado / 1024:.1f} KB",
+                "ok",
+            )
             mensaje = (
                 "Limpieza completada correctamente.\n\n"
                 f"Archivo: {os.path.basename(resultado)}\n"
@@ -224,11 +232,14 @@ class CleanFrame(ttk.Frame):
                 "¿Deseas abrir la ubicación del archivo?"
             )
             self.ruta_archivo = resultado
-            self.lbl_path.configure(text=os.path.basename(resultado))
+            self.tamano_antes = tamano_despues
+            self.selector.mostrar(
+                resultado, f"{tamano_despues / 1024:.1f} KB · archivo limpio"
+            )
             if messagebox.askyesno("Éxito", mensaje):
                 self.abrir_resaltar(resultado)
         else:
-            self.status_var.set("Error")
+            self.estado.set("Error de optimización", "error")
             messagebox.showerror(
                 "Error", f"No se pudo limpiar el archivo:\n{resultado}"
             )
@@ -250,6 +261,7 @@ class CleanFrame(ttk.Frame):
 
 if __name__ == "__main__":
     app = ttk.Window(themename="darkly")
+    ui_theme.configurar_estilos()
     frame = CleanFrame(app)
     frame.pack(fill="both", expand=True)
     app.mainloop()

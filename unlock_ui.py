@@ -6,6 +6,7 @@ import subprocess
 import ttkbootstrap as ttk
 from tkinter import filedialog, messagebox
 
+import ui_theme
 import unlock_logic
 
 
@@ -16,74 +17,72 @@ class UnlockFrame(ttk.Frame):
         """Inicializa la interfaz de liberación."""
         super().__init__(master, **kwargs)
         self.ruta_archivo = ""
+        color = ui_theme.PALETA["unlock"]
 
-        # --- CABECERA ---
-        ttk.Label(
-            self,
-            text="Módulo de Liberación",
-            font=("Roboto", 28, "bold"),
-            foreground="#d35400",
-        ).pack(pady=(20, 5))
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(0, weight=1)
 
-        ttk.Label(
-            self,
-            text="Elimina protecciones de hojas y libros sin pérdida de datos.",
-            font=("Roboto", 13),
-        ).pack(pady=(0, 20))
+        self.cuerpo = ttk.Frame(self, padding=(36, 28))
+        self.cuerpo.grid(row=0, column=0, sticky="nsew")
 
-        # --- TARJETA DE SELECCIÓN ---
-        self.f_card = ttk.LabelFrame(self, text="Archivo objetivo", padding=15)
-        self.f_card.pack(pady=10, padx=60, fill="x")
+        ui_theme.crear_encabezado(
+            self.cuerpo,
+            "02",
+            "Liberación de protecciones",
+            "Retira la protección de hojas y libros sin alterar el contenido.",
+            color,
+        ).pack(fill="x", pady=(0, 20))
 
-        self.lbl_path = ttk.Label(self.f_card, text="Sin archivo seleccionado")
-        self.lbl_path.pack(pady=(0, 10))
-
-        self.f_btns = ttk.Frame(self.f_card)
-        self.f_btns.pack(pady=5)
-
-        self.btn_select = ttk.Button(
-            self.f_btns,
-            text="SELECCIONAR EXCEL BLOQUEADO",
-            command=self.seleccionar,
-            bootstyle="warning",
+        self.selector = ui_theme.SelectorArchivo(
+            self.cuerpo,
+            "1 · Archivo objetivo",
+            "Selecciona el libro bloqueado. Se generará una copia liberada.",
+            "Seleccionar Excel",
+            "warning",
+            self.seleccionar,
+            self.limpiar,
         )
-        self.btn_select.pack(side="left", padx=10)
+        self.selector.pack(fill="x")
 
-        self.btn_clear = ttk.Button(
-            self.f_btns,
-            text="Limpiar",
-            command=self.limpiar,
-            bootstyle="danger-link",
+        tarjeta_garantias = ui_theme.Tarjeta(
+            self.cuerpo, "2 · Qué se conserva"
         )
-        self.btn_clear.pack(side="left", padx=10)
+        tarjeta_garantias.pack(fill="x", pady=12)
+        for linea in (
+            "Macros (VBA) y formatos condicionales.",
+            "Tablas dinámicas, gráficos y estilos originales.",
+            "El archivo original nunca se modifica.",
+            "Formatos admitidos: .xlsx, .xlsm, .xltx, .xltm.",
+        ):
+            ttk.Label(
+                tarjeta_garantias.cuerpo,
+                text=f"·   {linea}",
+                style="Tenue.TLabel",
+            ).pack(anchor="w", pady=1)
 
-        # --- NOTAS TÉCNICAS ---
-        info = (
-            "Conserva macros (VBA) y formatos condicionales.\n"
-            "Mantiene tablas dinámicas y gráficos intactos.\n"
-            "Soporta .xlsx, .xlsm, .xltx, .xltm\n"
-            "Crea un archivo nuevo: 'nombre_LIBERADO.ext'."
+        tarjeta_ejecucion = ui_theme.Tarjeta(
+            self.cuerpo, "3 · Ejecución"
         )
-        ttk.Label(self, text=info, justify="left").pack(pady=10)
+        tarjeta_ejecucion.pack(fill="x", pady=(0, 12))
 
-        # --- BOTÓN DE EJECUCIÓN ---
         self.btn_run = ttk.Button(
-            self,
-            text="QUITAR TODAS LAS PROTECCIONES",
+            tarjeta_ejecucion.cuerpo,
+            text="Quitar todas las protecciones",
             command=self.ejecutar,
             bootstyle="warning",
             state="disabled",
-            width=300,
+            padding=(18, 10),
         )
-        self.btn_run.pack(pady=20)
-
-        # --- STATUS BAR ---
-        self.status_var = ttk.StringVar(value="Listo")
+        self.btn_run.pack(anchor="w")
         ttk.Label(
-            self,
-            textvariable=self.status_var,
-            bootstyle="secondary",
-        ).pack(side="bottom", pady=10)
+            tarjeta_ejecucion.cuerpo,
+            text="El resultado se guarda como 'nombre_LIBERADO.ext'.",
+            style="Caption.TLabel",
+        ).pack(anchor="w", pady=(10, 0))
+
+        self.estado = ui_theme.BarraEstado(self, color)
+        self.estado.grid(row=1, column=0, sticky="ew", padx=36, pady=(0, 14))
+        self.status_var = self.estado.var
 
     def seleccionar(self) -> None:
         """Selecciona el archivo a liberar."""
@@ -97,24 +96,22 @@ class UnlockFrame(ttk.Frame):
             return
 
         self.ruta_archivo = ruta
-        self.lbl_path.configure(
-            text=f"Seleccionado: {os.path.basename(ruta)}",
-            foreground="#2ecc71",
-        )
-        self.btn_select.configure(state="disabled")
+        try:
+            tamano = os.path.getsize(ruta) / 1024
+            meta = f"{tamano:.1f} KB · listo para liberar"
+        except OSError:
+            meta = "Listo para liberar"
+
+        self.selector.mostrar(ruta, meta)
         self.btn_run.configure(state="normal")
-        self.status_var.set("Archivo listo para liberar")
+        self.estado.set("Archivo listo para liberar", "ok")
 
     def limpiar(self) -> None:
         """Limpia la selección actual."""
         self.ruta_archivo = ""
-        self.lbl_path.configure(
-            text="Sin archivo seleccionado",
-            foreground="#8b949e",
-        )
-        self.btn_select.configure(state="normal")
+        self.selector.limpiar()
         self.btn_run.configure(state="disabled")
-        self.status_var.set("Listo")
+        self.estado.set("Listo", "muted")
 
     def ejecutar(self) -> None:
         """Quita las protecciones del archivo seleccionado."""
@@ -125,7 +122,7 @@ class UnlockFrame(ttk.Frame):
             return
 
         self.btn_run.configure(state="disabled", text="Procesando...")
-        self.status_var.set("Procesando...")
+        self.estado.set("Quitando protecciones...", "busy")
         self.update_idletasks()
 
         try:
@@ -136,7 +133,7 @@ class UnlockFrame(ttk.Frame):
             exito, resultado = False, f"Error inesperado: {error}"
 
         if exito:
-            self.status_var.set("Completado")
+            self.estado.set("Liberación completada", "ok")
             if messagebox.askyesno(
                 "Liberación completada",
                 "Protecciones eliminadas correctamente.\n\n"
@@ -145,14 +142,14 @@ class UnlockFrame(ttk.Frame):
             ):
                 self.abrir_resaltar(resultado)
         else:
-            self.status_var.set("Error")
+            self.estado.set("Error de liberación", "error")
             messagebox.showerror(
                 "Error de liberación",
                 f"No se pudo procesar:\n{resultado}",
             )
 
         self.btn_run.configure(
-            state="normal", text="QUITAR TODAS LAS PROTECCIONES"
+            state="normal", text="Quitar todas las protecciones"
         )
 
     def abrir_resaltar(self, ruta: str) -> None:
@@ -172,6 +169,7 @@ class UnlockFrame(ttk.Frame):
 
 if __name__ == "__main__":
     app = ttk.Window(themename="darkly")
+    ui_theme.configurar_estilos()
     frame = UnlockFrame(app)
     frame.pack(fill="both", expand=True)
     app.mainloop()

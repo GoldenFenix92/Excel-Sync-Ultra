@@ -2,11 +2,12 @@
 
 import os
 import threading
-from tkinter import filedialog, messagebox, scrolledtext
+from tkinter import filedialog, messagebox
 
 import ttkbootstrap as ttk
 
 import audit_logic
+import ui_theme
 
 
 class AuditFrame(ttk.Frame):
@@ -17,118 +18,103 @@ class AuditFrame(ttk.Frame):
         super().__init__(master, **kwargs)
         self.ruta_archivo = ""
         self.prog_var = ttk.DoubleVar(value=0)
+        color = ui_theme.PALETA["audit"]
 
-        # --- CABECERA ---
-        ttk.Label(
-            self,
-            text="Auditoría de Fórmulas",
-            font=("Roboto", 28, "bold"),
-            foreground="#9b59b6",
-        ).pack(pady=(20, 5))
-        ttk.Label(
-            self,
-            text="Detecta celdas con #REF!, #VALUE! y conexiones externas rotas.",
-            font=("Roboto", 13),
-        ).pack(pady=(0, 20))
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(0, weight=1)
 
-        # --- SELECCIÓN ---
-        self.f_card = ttk.LabelFrame(self, text="Libro a analizar", padding=15)
-        self.f_card.pack(pady=10, padx=60, fill="x")
+        self.cuerpo = ttk.Frame(self, padding=(36, 28))
+        self.cuerpo.grid(row=0, column=0, sticky="nsew")
 
-        self.lbl_path = ttk.Label(self.f_card, text="Sin archivo seleccionado")
-        self.lbl_path.pack(pady=(0, 10))
+        ui_theme.crear_encabezado(
+            self.cuerpo,
+            "05",
+            "Auditoría de fórmulas",
+            "Detecta errores de cálculo y vínculos externos rotos.",
+            color,
+        ).pack(fill="x", pady=(0, 20))
 
-        self.f_btns = ttk.Frame(self.f_card)
-        self.f_btns.pack(pady=5)
-
-        self.btn_select = ttk.Button(
-            self.f_btns,
-            text="SELECCIONAR LIBRO PARA ANALIZAR",
-            command=self.seleccionar,
-            bootstyle="secondary",
+        self.selector = ui_theme.SelectorArchivo(
+            self.cuerpo,
+            "1 · Libro a analizar",
+            "La auditoría es de solo lectura: no modifica el archivo.",
+            "Seleccionar libro",
+            "secondary",
+            self.seleccionar,
+            self.limpiar,
         )
-        self.btn_select.pack(side="left", padx=10)
+        self.selector.pack(fill="x")
 
-        self.btn_clear = ttk.Button(
-            self.f_btns,
-            text="Limpiar",
-            command=self.limpiar,
-            bootstyle="danger-link",
+        tarjeta_filtros = ui_theme.Tarjeta(
+            self.cuerpo,
+            "2 · Categorías",
+            "Activa o desactiva los tipos de hallazgos del reporte.",
         )
-        self.btn_clear.pack(side="left", padx=10)
+        tarjeta_filtros.pack(fill="x", pady=12)
 
-        # --- TIPOS DE ERROR ---
-        self.f_check = ttk.LabelFrame(
-            self, text="Tipos de errores a detectar", padding=15
-        )
-        self.f_check.pack(pady=10, padx=30, fill="x")
+        filtros = ttk.Frame(tarjeta_filtros.cuerpo)
+        filtros.pack(fill="x")
 
         self.var_ref = ttk.BooleanVar(value=True)
         ttk.Checkbutton(
-            self.f_check,
-            text="Detectar #REF!",
+            filtros,
+            text="Errores #REF!",
             variable=self.var_ref,
-            bootstyle="secondary-round-toggle",
-        ).pack(side="left", padx=(0, 20))
+            bootstyle="secondary",
+            padding=(2, 2),
+        ).pack(side="left", padx=(0, 8))
 
         self.var_value = ttk.BooleanVar(value=True)
         ttk.Checkbutton(
-            self.f_check,
-            text="Detectar #VALUE!",
+            filtros,
+            text="Errores #VALUE!",
             variable=self.var_value,
-            bootstyle="secondary-round-toggle",
-        ).pack(side="left", padx=(0, 20))
+            bootstyle="secondary",
+            padding=(2, 2),
+        ).pack(side="left", padx=(0, 8))
 
         self.var_external = ttk.BooleanVar(value=True)
         ttk.Checkbutton(
-            self.f_check,
-            text="Detectar enlaces externos rotos",
+            filtros,
+            text="Vínculos externos",
             variable=self.var_external,
-            bootstyle="secondary-round-toggle",
+            bootstyle="secondary",
+            padding=(2, 2),
         ).pack(side="left")
 
-        # --- PROGRESO Y ACCIÓN ---
-        self.bar = ttk.Progressbar(
-            self,
-            variable=self.prog_var,
-            maximum=1.0,
-            bootstyle="secondary-striped",
-            length=480,
+        tarjeta_reporte = ui_theme.Tarjeta(
+            self.cuerpo, "3 · Diagnóstico"
         )
-        self.bar.pack(pady=15)
+        tarjeta_reporte.pack(fill="both", expand=True)
+
+        barra_acciones = ttk.Frame(tarjeta_reporte.cuerpo)
+        barra_acciones.pack(fill="x", pady=(0, 10))
 
         self.btn_run = ttk.Button(
-            self,
-            text="GENERAR DIAGNÓSTICO",
+            barra_acciones,
+            text="Generar diagnóstico",
             command=self.ejecutar,
             bootstyle="secondary",
             state="disabled",
-            width=300,
+            padding=(18, 10),
         )
-        self.btn_run.pack(pady=5)
+        self.btn_run.pack(side="left")
 
-        # --- ÁREA DE REPORTE ---
-        ttk.Label(
-            self,
-            text="Reporte de auditoría:",
-            font=("Roboto", 12, "bold"),
-        ).pack(anchor="w", padx=30, pady=(10, 5))
-
-        self.txt_reporte = scrolledtext.ScrolledText(
-            self,
-            wrap="word",
-            height=14,
-            font=("Consolas", 10),
-        )
-        self.txt_reporte.pack(fill="both", expand=True, padx=30, pady=(0, 10))
-        self.txt_reporte.configure(background="#2d2d2d", foreground="#c9d1d9")
-
-        self.status_var = ttk.StringVar(value="Listo")
-        ttk.Label(
-            self,
-            textvariable=self.status_var,
+        self.bar = ttk.Progressbar(
+            barra_acciones,
+            variable=self.prog_var,
+            maximum=1.0,
             bootstyle="secondary",
-        ).pack(side="bottom", pady=5)
+        )
+
+        self.txt_reporte = ui_theme.crear_area_reporte(
+            tarjeta_reporte.cuerpo, altura=12
+        )
+        self.txt_reporte.pack(fill="both", expand=True)
+
+        self.estado = ui_theme.BarraEstado(self, color)
+        self.estado.grid(row=1, column=0, sticky="ew", padx=36, pady=(0, 14))
+        self.status_var = self.estado.var
 
     def seleccionar(self) -> None:
         """Selecciona el libro a auditar."""
@@ -142,23 +128,32 @@ class AuditFrame(ttk.Frame):
             return
 
         self.ruta_archivo = ruta
-        self.lbl_path.configure(
-            text=os.path.basename(ruta), foreground="#9b59b6"
-        )
-        self.btn_select.configure(state="disabled")
+        try:
+            tamano = os.path.getsize(ruta) / 1024
+            meta = f"{tamano:.1f} KB · listo para auditar"
+        except OSError:
+            meta = "Listo para auditar"
+
+        self.selector.mostrar(ruta, meta)
         self.btn_run.configure(state="normal")
         self.txt_reporte.delete("1.0", "end")
-        self.status_var.set("Archivo listo para auditar")
+        self.estado.set("Archivo listo para auditar", "ok")
 
     def limpiar(self) -> None:
         """Limpia la selección y el reporte."""
         self.ruta_archivo = ""
-        self.lbl_path.configure(text="Sin archivo seleccionado", foreground="#8b949e")
-        self.btn_select.configure(state="normal")
+        self.selector.limpiar()
         self.btn_run.configure(state="disabled")
         self.prog_var.set(0)
         self.txt_reporte.delete("1.0", "end")
-        self.status_var.set("Listo")
+        self.estado.set("Listo", "muted")
+
+    def _mostrar_barra(self, visible: bool) -> None:
+        """Muestra u oculta la barra de progreso según la actividad."""
+        if visible:
+            self.bar.pack(side="left", fill="x", expand=True, padx=(14, 0))
+        else:
+            self.bar.pack_forget()
 
     def ejecutar(self) -> None:
         """Ejecuta la auditoría en un hilo separado."""
@@ -169,12 +164,12 @@ class AuditFrame(ttk.Frame):
             return
 
         ruta = self.ruta_archivo
-        self.btn_run.configure(state="disabled", text="AUDITANDO...")
-        self.btn_select.configure(state="disabled")
+        self.btn_run.configure(state="disabled", text="Auditando...")
         self.prog_var.set(0)
         self.txt_reporte.delete("1.0", "end")
         self.txt_reporte.insert("end", "Escaneando archivo...\n")
-        self.status_var.set("Auditoría en progreso...")
+        self.estado.set("Auditoría en progreso...", "busy")
+        self._mostrar_barra(True)
 
         hilo = threading.Thread(
             target=self._tarea_auditoria, args=(ruta,), daemon=True
@@ -203,11 +198,12 @@ class AuditFrame(ttk.Frame):
         vinculos: list[dict],
     ) -> None:
         """Muestra el reporte de auditoría."""
-        self.btn_run.configure(state="normal", text="GENERAR DIAGNÓSTICO")
+        self.btn_run.configure(state="normal", text="Generar diagnóstico")
         self.prog_var.set(1.0)
+        self._mostrar_barra(False)
 
         if not exito:
-            self.status_var.set("Error")
+            self.estado.set("Error de auditoría", "error")
             messagebox.showerror("Error", f"No se pudo auditar:\n{errores}")
             self.txt_reporte.insert("end", f"Error: {errores}\n")
             return
@@ -248,11 +244,16 @@ class AuditFrame(ttk.Frame):
 
         self.txt_reporte.delete("1.0", "end")
         self.txt_reporte.insert("end", resumen)
-        self.status_var.set("Auditoría completada")
+        self.estado.set(
+            f"Auditoría completada · {len(errores_visibles)} errores, "
+            f"{len(vinculos_visibles)} vínculos",
+            "ok",
+        )
 
 
 if __name__ == "__main__":
     app = ttk.Window(themename="darkly")
+    ui_theme.configurar_estilos()
     frame = AuditFrame(app)
     frame.pack(fill="both", expand=True)
     app.mainloop()
