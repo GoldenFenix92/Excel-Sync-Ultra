@@ -16,6 +16,9 @@ file_version_info.txt
 ~$*.xlsx
 ~$*.xlsm
 
+# --- Logs de la aplicación ---
+error.log
+
 # --- Archivos de Prueba (Generados por el script de test) ---
 TEST_*.xlsx
 PRUEBA_*.xlsx
