@@ -2,6 +2,7 @@ ttkbootstrap>=1.10.0
 Pillow>=10.0.0
 xlwings
 pandas
+xlrd>=2.0.1
 psutil
 openpyxl
 pytest

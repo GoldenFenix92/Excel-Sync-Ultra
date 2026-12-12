@@ -1,5 +1,6 @@
 """Recuperación forense y conversión de archivos de Excel."""
 
+import html
 import os
 import re
 import shutil
@@ -9,6 +10,9 @@ from collections.abc import Callable
 
 import pandas as pd
 from openpyxl.utils import column_index_from_string
+
+# Formatos que el módulo puede modernizar a .xlsx.
+EXTENSIONES_CONVERSION = {".xls", ".csv", ".xlsx", ".xlsm", ".xltx", ".xltm"}
 
 PATRON_CELDA = re.compile(
     r'<c r="([A-Z]+[0-9]+)"([^>]*)>(.*?)</c>',
@@ -26,7 +30,8 @@ def _nombres_hojas(tmp_dir: str) -> list[str]:
     try:
         with open(wb_path, "r", encoding="utf-8", errors="ignore") as archivo:
             contenido = archivo.read()
-        return re.findall(r'<sheet\b[^>]*name="([^"]+)"', contenido)
+        nombres = re.findall(r'<sheet\b[^>]*name="([^"]+)"', contenido)
+        return [html.unescape(nombre) for nombre in nombres]
     except OSError:
         return []
 
@@ -39,15 +44,17 @@ def _decodificar_celda(attrs: str, contenido: str, shared_strings: list[str]) ->
         if 't="s"' in attrs:
             try:
                 indice = int(valor)
-                return shared_strings[indice] if indice < len(shared_strings) else valor
+                valor = (
+                    shared_strings[indice] if indice < len(shared_strings) else valor
+                )
             except (TypeError, ValueError):
-                return valor
-        return valor
+                pass
+        return html.unescape(valor)
 
     if 't="inlineStr"' in attrs or 't="str"' in attrs:
         texto_match = PATRON_TEXTO.search(contenido)
         if texto_match:
-            return texto_match.group(1)
+            return html.unescape(texto_match.group(1))
 
     return ""
 
@@ -161,10 +168,24 @@ def convertir_a_xlsx(ruta_original: str) -> tuple[bool, str]:
             return False, "El archivo no existe."
 
         nombre, extension = os.path.splitext(ruta_original)
-        if extension.lower() == ".csv":
+        extension = extension.lower()
+        if extension not in EXTENSIONES_CONVERSION:
+            return False, (
+                "Formato no soportado"
+                f" ({extension or 'sin extensión'}). "
+                "Usa .xls, .csv, .xlsx o .xlsm."
+            )
+
+        if extension == ".csv":
             df = pd.read_csv(ruta_original)
         else:
-            df = pd.read_excel(ruta_original)
+            try:
+                df = pd.read_excel(ruta_original)
+            except ImportError:
+                return False, (
+                    "Falta la dependencia 'xlrd' para leer archivos .xls. "
+                    "Instálala con: pip install xlrd"
+                )
 
         ruta_salida = f"{nombre}_CONVERTIDO.xlsx"
         df.to_excel(ruta_salida, index=False)
