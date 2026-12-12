@@ -70,9 +70,9 @@ def on_archivo_seleccionado(ruta: str, tipo: str | None = None) -> None:
 def main(page: ft.Page) -> None:
     """Función principal de Flet."""
     page.title = TITULO_APP
-    page.window_width = 1250
-    page.window_height = 850
-    page.window_center()
+    page.window.width = 1250
+    page.window.height = 850
+    page.run_task(page.window.center)
     page.padding = 0
     page.spacing = 0
 
