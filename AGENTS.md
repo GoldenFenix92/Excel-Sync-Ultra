@@ -6,9 +6,9 @@
 - **Cambios**: Prohibido modificar datos originales; generar siempre archivos de salida.
 - **Verificacion**: Validar cambios mediante la UI y `generador_test.py`.
 - **Comunicacion**: Respuestas concisas, directas y sin preambulos innecesarios.
-- **Git**: Commitear cada cambio verificado. **Nunca** hacer `push` sin que el
-  usuario lo autorice explicitamente en ese momento (ver
-  `.agents/rules/git-workflow.md`).
+- **Git**: Commitear cada cambio verificado. Hacer `push` automático al acumular
+  **5 commits locales**; con menos de 5, **nunca** hacer `push` sin autorización
+  explícita del usuario (ver `.agents/rules/git-workflow.md`).
 - **Bucles**: Tras **10 intentos fallidos** sobre el mismo problema, detenerse y
   cambiar de modelo entregando el contexto acumulado (ver
   `.agents/rules/infinite-loop-prevention.md`).
