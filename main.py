@@ -129,7 +129,6 @@ class ExcelUltraApp(ttk.Window):
             )
             btn.pack(fill="x", pady=2)
             self.btns[name] = btn
-            self._setup_hover(btn, bootstyle)
 
         # --- PIE DEL SIDEBAR ---
         pie = ttk.Frame(
@@ -197,23 +196,9 @@ class ExcelUltraApp(ttk.Window):
             estilo = self._colores_nav[clave] if clave == nombre else "secondary"
             boton.configure(bootstyle=f"{estilo}-outline")
 
-    def _setup_hover(self, boton: ttk.Button, bootstyle: str) -> None:
-        """Agrega efecto hover personalizado a los botones del menú."""
-        estilo_normal = f"{bootstyle}-outline"
-        estilo_hover = f"{bootstyle}-solid"
-
-        def al_entrar(_event=None) -> None:
-            boton.configure(bootstyle=estilo_hover)
-
-        def al_salir(_event=None) -> None:
-            boton.configure(bootstyle=estilo_normal)
-
-        boton.bind("<Enter>", al_entrar)
-        boton.bind("<Leave>", al_salir)
-
     def _toggle_tema(self) -> None:
         """Alterna entre tema claro y oscuro y actualiza la interfaz."""
-        nuevo = TEMAS["light"] if es_tema_claro() else TEMAS["dark"]
+        nuevo = TEMAS["light"] if not es_tema_claro() else TEMAS["dark"]
         cambiar_tema(nuevo)
         self.var_tema.set("Claro" if es_tema_claro() else "Oscuro")
         for pagina in self.paginas.values():
@@ -221,7 +206,6 @@ class ExcelUltraApp(ttk.Window):
         reporte = getattr(self.paginas["audit"], "txt_reporte", None)
         if reporte is not None:
             reporte.aplicar_tema()
-
     def on_close(self) -> None:
         """Manejo de cierre seguro"""
         self.destroy()
