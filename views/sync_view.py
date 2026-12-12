@@ -36,8 +36,8 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
     page.overlay.append(file_picker_nativa)
     page.overlay.append(file_picker_externa)
 
-    txt_archivo_nativa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.colors.ON_SURFACE_VARIANT)
-    txt_archivo_externa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.colors.ON_SURFACE_VARIANT)
+    txt_archivo_nativa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+    txt_archivo_externa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
 
     hoja_nativa_dropdown = ft.Dropdown(
         label="Hoja (nativa)",
@@ -83,7 +83,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                 ft.TextField(label="Col externa", value=col_ext, width=150),
                 ft.Text("→", size=16, weight=ft.FontWeight.BOLD),
                 ft.TextField(label="Col nativa", value=col_nat, width=150),
-                ft.IconButton(ft.icons.DELETE, icon_color=ft.colors.ERROR, tooltip="Eliminar",
+                ft.IconButton(ft.icons.DELETE, icon_color=ft.Colors.ERROR, tooltip="Eliminar",
                               on_click=lambda _: _remover_fila(fila)),
             ],
             alignment=ft.MainAxisAlignment.START,
@@ -100,8 +100,8 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
     # ------------------------------------------------------------------
     # Progreso y estado
     # ------------------------------------------------------------------
-    progreso = ft.ProgressBar(visible=False, value=0, color=SYNC, bgcolor=ft.colors.SURFACE_VARIANT)
-    txt_estado = ft.Text("Listo", size=13, color=ft.colors.ON_SURFACE_VARIANT)
+    progreso = ft.ProgressBar(visible=False, value=0, color=SYNC, bgcolor=ft.Colors.SURFACE_VARIANT)
+    txt_estado = ft.Text("Listo", size=13, color=ft.Colors.ON_SURFACE_VARIANT)
 
     # ------------------------------------------------------------------
     # Callbacks de FilePicker
@@ -200,7 +200,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         text="Sincronizar",
         icon=ft.icons.SYNC,
         bgcolor=SYNC,
-        color=ft.colors.WHITE,
+        color=ft.Colors.WHITE,
         on_click=_sincronizar,
     )
 
@@ -211,12 +211,12 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         return ft.Container(
             content=contenido,
             border_radius=12,
-            bgcolor=ft.colors.SURFACE_VARIANT,
+            bgcolor=ft.Colors.SURFACE_VARIANT,
             padding=16,
-            border=ft.border.all(1, ft.colors.OUTLINE_VARIANT),
+            border=ft.border.all(1, ft.Colors.OUTLINE_VARIANT),
             on_hover=lambda e: setattr(
                 tarjeta_control, "bgcolor",
-                ft.colors.SURFACE_VARIANT if not e.data == "true" else ft.colors.SURFACE,
+                ft.Colors.SURFACE_VARIANT if not e.data == "true" else ft.Colors.SURFACE,
             ) if False else None,
         )
 
@@ -231,9 +231,9 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                 ft.Container(width=4, height=32, bgcolor=SYNC, border_radius=2),
                 ft.Column(
                     [
-                        ft.Text("Sincronización de datos", size=20, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+                        ft.Text("Sincronización de datos", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
                         ft.Text("Actualiza datos de una hoja externa hacia una hoja nativa usando columnas clave.",
-                                size=13, color=ft.colors.ON_SURFACE_VARIANT),
+                                size=13, color=ft.Colors.ON_SURFACE_VARIANT),
                     ],
                     spacing=2,
                 ),
@@ -241,7 +241,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
             spacing=12,
         ),
         padding=16,
-        bgcolor=ft.colors.SURFACE,
+        bgcolor=ft.Colors.SURFACE,
         border_radius=12,
     )
 
@@ -276,15 +276,15 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                     spacing=4,
                 ),
                 border_radius=12,
-                bgcolor=ft.colors.SURFACE_VARIANT,
+                bgcolor=ft.Colors.SURFACE_VARIANT,
                 padding=16,
-                border=ft.border.all(1, ft.colors.OUTLINE_VARIANT),
+                border=ft.border.all(1, ft.Colors.OUTLINE_VARIANT),
             ),
             ft.Container(height=12),
             ft.Container(
                 content=ft.Column(
                     [
-                        ft.Text("Configuración", size=15, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+                        ft.Text("Configuración", size=15, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
                         ft.Container(height=8),
                         ft.Row(
                             [hoja_nativa_dropdown, hoja_externa_dropdown],
@@ -297,7 +297,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                             wrap=True,
                         ),
                         ft.Container(height=8),
-                        ft.Text("Mapeo de columnas (externa → nativa)", size=13, weight=ft.FontWeight.W_500, color=ft.colors.ON_SURFACE_VARIANT),
+                        ft.Text("Mapeo de columnas (externa → nativa)", size=13, weight=ft.FontWeight.W_500, color=ft.Colors.ON_SURFACE_VARIANT),
                         mapeo_rows,
                         ft.Row(
                             [
@@ -310,9 +310,9 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                     spacing=4,
                 ),
                 border_radius=12,
-                bgcolor=ft.colors.SURFACE_VARIANT,
+                bgcolor=ft.Colors.SURFACE_VARIANT,
                 padding=16,
-                border=ft.border.all(1, ft.colors.OUTLINE_VARIANT),
+                border=ft.border.all(1, ft.Colors.OUTLINE_VARIANT),
             ),
             ft.Container(height=12),
             btn_sincronizar,

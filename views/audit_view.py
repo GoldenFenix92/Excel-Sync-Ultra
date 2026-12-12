@@ -33,7 +33,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
     file_picker = ft.FilePicker()
     page.overlay.append(file_picker)
 
-    txt_archivo = ft.Text("Ningún archivo seleccionado", size=12, color=ft.colors.ON_SURFACE_VARIANT)
+    txt_archivo = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
 
     # ------------------------------------------------------------------
     # Tabla de resultados (errores y vínculos)
@@ -58,17 +58,17 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
             scroll=ft.ScrollMode.AUTO,
             height=260,
         ),
-        border=ft.border.all(1, ft.colors.OUTLINE_VARIANT),
+        border=ft.border.all(1, ft.Colors.OUTLINE_VARIANT),
         border_radius=8,
         padding=4,
-        bgcolor=ft.colors.SURFACE_VARIANT,
+        bgcolor=ft.Colors.SURFACE_VARIANT,
     )
 
     # ------------------------------------------------------------------
     # Progreso y estado
     # ------------------------------------------------------------------
-    progreso = ft.ProgressBar(visible=False, value=0, color=AUDIT, bgcolor=ft.colors.SURFACE_VARIANT)
-    txt_estado = ft.Text("Listo", size=13, color=ft.colors.ON_SURFACE_VARIANT)
+    progreso = ft.ProgressBar(visible=False, value=0, color=AUDIT, bgcolor=ft.Colors.SURFACE_VARIANT)
+    txt_estado = ft.Text("Listo", size=13, color=ft.Colors.ON_SURFACE_VARIANT)
 
     # ------------------------------------------------------------------
     # Callback FilePicker
@@ -183,7 +183,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         text="Auditar",
         icon=ft.icons.AUDIT,
         bgcolor=AUDIT,
-        color=ft.colors.WHITE,
+        color=ft.Colors.WHITE,
         on_click=_auditar,
     )
 
@@ -196,9 +196,9 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                 ft.Container(width=4, height=32, bgcolor=AUDIT, border_radius=2),
                 ft.Column(
                     [
-                        ft.Text("Auditoría de fórmulas", size=20, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+                        ft.Text("Auditoría de fórmulas", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
                         ft.Text("Detecta errores de fórmulas y vínculos rotos en el libro de Excel.",
-                                size=13, color=ft.colors.ON_SURFACE_VARIANT),
+                                size=13, color=ft.Colors.ON_SURFACE_VARIANT),
                     ],
                     spacing=2,
                 ),
@@ -206,7 +206,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
             spacing=12,
         ),
         padding=16,
-        bgcolor=ft.colors.SURFACE,
+        bgcolor=ft.Colors.SURFACE,
         border_radius=12,
     )
 
@@ -230,9 +230,9 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                     spacing=4,
                 ),
                 border_radius=12,
-                bgcolor=ft.colors.SURFACE_VARIANT,
+                bgcolor=ft.Colors.SURFACE_VARIANT,
                 padding=16,
-                border=ft.border.all(1, ft.colors.OUTLINE_VARIANT),
+                border=ft.border.all(1, ft.Colors.OUTLINE_VARIANT),
             ),
             ft.Container(height=12),
             btn_auditar,
@@ -240,7 +240,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
             progreso,
             txt_estado,
             ft.Container(height=8),
-            ft.Text("Resultados (errores y vínculos)", size=14, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+            ft.Text("Resultados (errores y vínculos)", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
             contenedor_tabla,
         ],
         expand=True,

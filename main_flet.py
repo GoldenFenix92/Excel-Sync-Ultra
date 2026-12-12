@@ -134,7 +134,7 @@ def main(page: ft.Page) -> None:
             ),
         ],
         on_change=lambda e: cambiar_vista(MODULOS[e.control.selected_index]),
-        bgcolor=ft.colors.SURFACE_VARIANT,
+        bgcolor=ft.Colors.SURFACE_VARIANT,
     )
 
     # --- Toggle tema ---------------------------------------------------------
@@ -153,7 +153,7 @@ def main(page: ft.Page) -> None:
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         ),
         padding=ft.padding.symmetric(horizontal=20, vertical=12),
-        bgcolor=ft.colors.SURFACE_VARIANT,
+        bgcolor=ft.Colors.SURFACE_VARIANT,
         height=56,
     )
 

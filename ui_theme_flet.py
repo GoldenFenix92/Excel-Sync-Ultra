@@ -185,7 +185,7 @@ class EstadoUI:
             # DialogControl cuyo primer campo posicional es content.
             self.page.show_dialog(
                 ft.SnackBar(
-                    ft.Text(mensaje, color=ft.colors.WHITE),
+                    ft.Text(mensaje, color=ft.Colors.WHITE),
                     bgcolor=color,
                     duration=duracion,
                 )

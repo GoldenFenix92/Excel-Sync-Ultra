@@ -33,13 +33,13 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
     file_picker = ft.FilePicker()
     page.overlay.append(file_picker)
 
-    txt_archivo = ft.Text("Ningún archivo seleccionado", size=12, color=ft.colors.ON_SURFACE_VARIANT)
+    txt_archivo = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
 
     # ------------------------------------------------------------------
     # Progreso y estado
     # ------------------------------------------------------------------
-    progreso = ft.ProgressBar(visible=False, value=0, color=REPAIR, bgcolor=ft.colors.SURFACE_VARIANT)
-    txt_estado = ft.Text("Listo", size=13, color=ft.colors.ON_SURFACE_VARIANT)
+    progreso = ft.ProgressBar(visible=False, value=0, color=REPAIR, bgcolor=ft.Colors.SURFACE_VARIANT)
+    txt_estado = ft.Text("Listo", size=13, color=ft.Colors.ON_SURFACE_VARIANT)
 
     # ------------------------------------------------------------------
     # Callback FilePicker
@@ -98,7 +98,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         text="Rescatar datos",
         icon=ft.icons.SAVE,
         bgcolor=REPAIR,
-        color=ft.colors.WHITE,
+        color=ft.Colors.WHITE,
         on_click=_rescatar,
     )
 
@@ -143,7 +143,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         text="Convertir moderno",
         icon=ft.icons.UPDATE,
         bgcolor=REPAIR,
-        color=ft.colors.WHITE,
+        color=ft.Colors.WHITE,
         on_click=_convertir,
     )
 
@@ -156,9 +156,9 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                 ft.Container(width=4, height=32, bgcolor=REPAIR, border_radius=2),
                 ft.Column(
                     [
-                        ft.Text("Recuperación y reparación", size=20, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+                        ft.Text("Recuperación y reparación", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
                         ft.Text("Rescata datos de archivos corruptos o convierte a formato XLSX moderno. Genera archivos nuevos sin modificar el original.",
-                                size=13, color=ft.colors.ON_SURFACE_VARIANT),
+                                size=13, color=ft.Colors.ON_SURFACE_VARIANT),
                     ],
                     spacing=2,
                 ),
@@ -166,7 +166,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
             spacing=12,
         ),
         padding=16,
-        bgcolor=ft.colors.SURFACE,
+        bgcolor=ft.Colors.SURFACE,
         border_radius=12,
     )
 
@@ -190,12 +190,12 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                     spacing=4,
                 ),
                 border_radius=12,
-                bgcolor=ft.colors.SURFACE_VARIANT,
+                bgcolor=ft.Colors.SURFACE_VARIANT,
                 padding=16,
-                border=ft.border.all(1, ft.colors.OUTLINE_VARIANT),
+                border=ft.border.all(1, ft.Colors.OUTLINE_VARIANT),
             ),
             ft.Container(height=12),
-            ft.Text("Acciones", size=15, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+            ft.Text("Acciones", size=15, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
             ft.Container(height=8),
             ft.Row(
                 [btn_rescatar, btn_convertir],

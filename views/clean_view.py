@@ -33,14 +33,14 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
     file_picker = ft.FilePicker()
     page.overlay.append(file_picker)
 
-    txt_archivo = ft.Text("Ningún archivo seleccionado", size=12, color=ft.colors.ON_SURFACE_VARIANT)
+    txt_archivo = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
 
     # ------------------------------------------------------------------
     # Progreso y estado
     # ------------------------------------------------------------------
-    progreso = ft.ProgressBar(visible=False, value=0, color=CLEAN, bgcolor=ft.colors.SURFACE_VARIANT)
-    txt_estado = ft.Text("Listo", size=13, color=ft.colors.ON_SURFACE_VARIANT)
-    txt_porcentaje = ft.Text("0%", size=12, color=ft.colors.ON_SURFACE_VARIANT)
+    progreso = ft.ProgressBar(visible=False, value=0, color=CLEAN, bgcolor=ft.Colors.SURFACE_VARIANT)
+    txt_estado = ft.Text("Listo", size=13, color=ft.Colors.ON_SURFACE_VARIANT)
+    txt_porcentaje = ft.Text("0%", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
 
     # ------------------------------------------------------------------
     # Callback FilePicker
@@ -101,7 +101,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         text="Limpiar",
         icon=ft.icons.DELETE_SWEEP,
         bgcolor=CLEAN,
-        color=ft.colors.WHITE,
+        color=ft.Colors.WHITE,
         on_click=_limpiar,
     )
 
@@ -114,9 +114,9 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                 ft.Container(width=4, height=32, bgcolor=CLEAN, border_radius=2),
                 ft.Column(
                     [
-                        ft.Text("Limpieza extrema", size=20, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+                        ft.Text("Limpieza extrema", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
                         ft.Text("Optimiza el peso del archivo y elimina rangos fantasma. Genera una copia _LIMPIO sin modificar el original.",
-                                size=13, color=ft.colors.ON_SURFACE_VARIANT),
+                                size=13, color=ft.Colors.ON_SURFACE_VARIANT),
                     ],
                     spacing=2,
                 ),
@@ -124,7 +124,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
             spacing=12,
         ),
         padding=16,
-        bgcolor=ft.colors.SURFACE,
+        bgcolor=ft.Colors.SURFACE,
         border_radius=12,
     )
 
@@ -148,9 +148,9 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                     spacing=4,
                 ),
                 border_radius=12,
-                bgcolor=ft.colors.SURFACE_VARIANT,
+                bgcolor=ft.Colors.SURFACE_VARIANT,
                 padding=16,
-                border=ft.border.all(1, ft.colors.OUTLINE_VARIANT),
+                border=ft.border.all(1, ft.Colors.OUTLINE_VARIANT),
             ),
             ft.Container(height=12),
             btn_limpiar,
