@@ -2,6 +2,7 @@ import ttkbootstrap as ttk
 import os
 import sys
 import json
+from functools import partial
 
 # Importación de módulos de interfaz
 import sync_ui, unlock_ui, clean_ui, repair_ui, audit_ui
@@ -45,8 +46,14 @@ class ExcelUltraApp(ttk.Window):
         super().__init__(themename=STYLES.get("theme", "darkly"))
 
         self.title(f"ExcelSync Ultra Suite v{STYLES['version']}")
-        self.geometry("1250x850")
         self.minsize(1100, 720)
+
+        # Centrar la ventana en la pantalla antes de mostrarla
+        ancho_ventana = 1250
+        alto_ventana = 850
+        x = (self.winfo_screenwidth() // 2) - (ancho_ventana // 2)
+        y = (self.winfo_screenheight() // 2) - (alto_ventana // 2)
+        self.geometry(f"{ancho_ventana}x{alto_ventana}+{x}+{y}")
 
         try:
             self.iconbitmap(resource_path("logo.ico"))
@@ -113,17 +120,16 @@ class ExcelUltraApp(ttk.Window):
         self.nav_frame.pack(fill="x")
 
         for name, text, bootstyle in modulos:
-            btn = ttk.Radiobutton(
+            btn = ttk.Button(
                 self.nav_frame,
                 text=text,
-                variable=self.btn_var,
-                value=name,
                 command=lambda n=name: self.cambiar_pagina(n),
-                bootstyle="secondary-outline-toolbutton",
-                padding=(12, 10)
+                bootstyle=f"{bootstyle}-outline",
+                padding=(12, 10),
             )
             btn.pack(fill="x", pady=2)
             self.btns[name] = btn
+            self._setup_hover(btn, bootstyle)
 
         # --- PIE DEL SIDEBAR ---
         pie = ttk.Frame(
@@ -148,7 +154,7 @@ class ExcelUltraApp(ttk.Window):
             tema_frame,
             textvariable=self.var_tema,
             command=self._toggle_tema,
-            bootstyle="secondary-outline-toolbutton",
+            bootstyle="secondary-outline",
             padding=(6, 5),
         )
         self.btn_tema.pack(fill="x")
@@ -189,7 +195,21 @@ class ExcelUltraApp(ttk.Window):
 
         for clave, boton in self.btns.items():
             estilo = self._colores_nav[clave] if clave == nombre else "secondary"
-            boton.configure(bootstyle=f"{estilo}-outline-toolbutton")
+            boton.configure(bootstyle=f"{estilo}-outline")
+
+    def _setup_hover(self, boton: ttk.Button, bootstyle: str) -> None:
+        """Agrega efecto hover personalizado a los botones del menú."""
+        estilo_normal = f"{bootstyle}-outline"
+        estilo_hover = f"{bootstyle}-solid"
+
+        def al_entrar(_event=None) -> None:
+            boton.configure(bootstyle=estilo_hover)
+
+        def al_salir(_event=None) -> None:
+            boton.configure(bootstyle=estilo_normal)
+
+        boton.bind("<Enter>", al_entrar)
+        boton.bind("<Leave>", al_salir)
 
     def _toggle_tema(self) -> None:
         """Alterna entre tema claro y oscuro y actualiza la interfaz."""
