@@ -35,11 +35,11 @@ import services.audit_service as audit_service
 
 # Íconos de Flet para cada módulo
 ICONOS = {
-    "sync": ft.icons.SYNC,
-    "unlock": ft.icons.LOCK_OPEN,
-    "clean": ft.icons.DELETE,
-    "repair": ft.icons.BUILD,
-    "audit": ft.icons.AUDIT,
+    "sync": ft.icons.Icons.SYNC,
+    "unlock": ft.icons.Icons.LOCK_OPEN,
+    "clean": ft.icons.Icons.DELETE,
+    "repair": ft.icons.Icons.BUILD,
+    "audit": ft.icons.Icons.DOCUMENT_SCANNER,
 }
 
 NOMBRES_MODULOS = {
@@ -162,12 +162,12 @@ def _vista_sync(page: ft.Page, estado: EstadoUI) -> ft.Control:
         [
             ft.Text("Sincronización de datos", size=22, weight=ft.FontWeight.BOLD, color=SYNC),
             ft.Divider(),
-            ft.Row([ft.ElevatedButton("Seleccionar nativo", icon=ft.icons.FILE_OPEN, on_click=sel_nat), txt_nat], wrap=True),
-            ft.Row([ft.ElevatedButton("Seleccionar externo", icon=ft.icons.FILE_OPEN, on_click=sel_ext), txt_ext], wrap=True),
+            ft.Row([ft.ElevatedButton("Seleccionar nativo", icon=ft.icons.Icons.FILE_OPEN, on_click=sel_nat), txt_nat], wrap=True),
+            ft.Row([ft.ElevatedButton("Seleccionar externo", icon=ft.icons.Icons.FILE_OPEN, on_click=sel_ext), txt_ext], wrap=True),
             ft.Row([txt_hoja_nat, txt_hoja_ext, txt_llave_nat, txt_llave_ext], wrap=True),
             ft.Row([txt_mapeo], wrap=True),
             ft.Row([progreso], wrap=True),
-            ft.Row([ft.ElevatedButton("Procesar actualización", icon=ft.icons.SYNC, on_click=ejecutar), btn_abrir], wrap=True),
+            ft.Row([ft.ElevatedButton("Procesar actualización", icon=ft.icons.Icons.SYNC, on_click=ejecutar), btn_abrir], wrap=True),
             ft.Text("Nota: genera un archivo de salida nuevo; no modifica los originales.", size=12, color=ft.colors.ON_SURFACE_VARIANT),
         ],
         spacing=12,
@@ -220,9 +220,9 @@ def _vista_unlock(page: ft.Page, estado: EstadoUI) -> ft.Control:
         [
             ft.Text("Unlock — Quitar protección", size=22, weight=ft.FontWeight.BOLD, color=UNLOCK),
             ft.Divider(),
-            ft.Row([ft.ElevatedButton("Seleccionar archivo", icon=ft.icons.FILE_OPEN, on_click=sel), txt], wrap=True),
+            ft.Row([ft.ElevatedButton("Seleccionar archivo", icon=ft.icons.Icons.FILE_OPEN, on_click=sel), txt], wrap=True),
             ft.Row([progreso], wrap=True),
-            ft.Row([ft.ElevatedButton("Liberar archivo", icon=ft.icons.LOCK_OPEN, on_click=ejecutar), btn_abrir], wrap=True),
+            ft.Row([ft.ElevatedButton("Liberar archivo", icon=ft.icons.Icons.LOCK_OPEN, on_click=ejecutar), btn_abrir], wrap=True),
             ft.Text("Genera una copia con sufijo _LIBERADO sin modificar el original.", size=12, color=ft.colors.ON_SURFACE_VARIANT),
         ],
         spacing=12,
@@ -275,9 +275,9 @@ def _vista_clean(page: ft.Page, estado: EstadoUI) -> ft.Control:
         [
             ft.Text("Clean — Optimizar archivo", size=22, weight=ft.FontWeight.BOLD, color=CLEAN),
             ft.Divider(),
-            ft.Row([ft.ElevatedButton("Seleccionar archivo", icon=ft.icons.FILE_OPEN, on_click=sel), txt], wrap=True),
+            ft.Row([ft.ElevatedButton("Seleccionar archivo", icon=ft.icons.Icons.FILE_OPEN, on_click=sel), txt], wrap=True),
             ft.Row([progreso], wrap=True),
-            ft.Row([ft.ElevatedButton("Limpiar", icon=ft.icons.DELETE, on_click=ejecutar), btn_abrir], wrap=True),
+            ft.Row([ft.ElevatedButton("Limpiar", icon=ft.icons.Icons.DELETE, on_click=ejecutar), btn_abrir], wrap=True),
             ft.Text("Elimina rangos fantasma y filas/columnas vacías. Genera _LIMPIO.", size=12, color=ft.colors.ON_SURFACE_VARIANT),
         ],
         spacing=12,
@@ -353,12 +353,12 @@ def _vista_repair(page: ft.Page, estado: EstadoUI) -> ft.Control:
         [
             ft.Text("Repair — Recuperación forense", size=22, weight=ft.FontWeight.BOLD, color=REPAIR),
             ft.Divider(),
-            ft.Row([ft.ElevatedButton("Seleccionar archivo", icon=ft.icons.FILE_OPEN, on_click=sel), txt], wrap=True),
+            ft.Row([ft.ElevatedButton("Seleccionar archivo", icon=ft.icons.Icons.FILE_OPEN, on_click=sel), txt], wrap=True),
             ft.Row([progreso], wrap=True),
             ft.Row(
                 [
-                    ft.ElevatedButton("Rescatar forense", icon=ft.icons.SEARCH, on_click=ejecutar_rescatar),
-                    ft.ElevatedButton("Convertir a moderno", icon=ft.icons.BUILD, on_click=ejecutar_convertir),
+                    ft.ElevatedButton("Rescatar forense", icon=ft.icons.Icons.SEARCH, on_click=ejecutar_rescatar),
+                    ft.ElevatedButton("Convertir a moderno", icon=ft.icons.Icons.BUILD, on_click=ejecutar_convertir),
                     btn_abrir,
                 ],
                 wrap=True,
@@ -442,9 +442,9 @@ def _vista_audit(page: ft.Page, estado: EstadoUI) -> ft.Control:
         [
             ft.Text("Audit — Auditoría de fórmulas", size=22, weight=ft.FontWeight.BOLD, color=AUDIT),
             ft.Divider(),
-            ft.Row([ft.ElevatedButton("Seleccionar archivo", icon=ft.icons.FILE_OPEN, on_click=sel), txt], wrap=True),
+            ft.Row([ft.ElevatedButton("Seleccionar archivo", icon=ft.icons.Icons.FILE_OPEN, on_click=sel), txt], wrap=True),
             ft.Row([progreso], wrap=True),
-            ft.Row([ft.ElevatedButton("Auditar fórmulas", icon=ft.icons.AUDIT, on_click=ejecutar)], wrap=True),
+            ft.Row([ft.ElevatedButton("Auditar fórmulas", icon=ft.icons.Icons.AUDIT, on_click=ejecutar)], wrap=True),
             ft.Text("Hallazgos", weight=ft.FontWeight.BOLD),
             cont_tabla,
             ft.Text("Detecta errores de cálculo y vínculos externos.", size=12, color=ft.colors.ON_SURFACE_VARIANT),
@@ -532,7 +532,7 @@ def main(page: ft.Page) -> None:
 
     # --- Toggle tema ---------------------------------------------------------
     btn_tema = ft.IconButton(
-        icon=ft.icons.DARK_MODE if modo_oscuro else ft.icons.LIGHT_MODE,
+        icon=ft.icons.Icons.DARK_MODE if modo_oscuro else ft.icons.Icons.LIGHT_MODE,
         tooltip="Cambiar tema",
     )
 
@@ -554,7 +554,7 @@ def main(page: ft.Page) -> None:
         nonlocal modo_oscuro
         modo_oscuro = not modo_oscuro
         page.client_storage.set("tema_oscuro", modo_oscuro)
-        btn_tema.icon = ft.icons.DARK_MODE if modo_oscuro else ft.icons.LIGHT_MODE
+        btn_tema.icon = ft.icons.Icons.DARK_MODE if modo_oscuro else ft.icons.Icons.LIGHT_MODE
         configurar_tema(page, modo_oscuro, modulo_activo=contenido_actual["modulo"])
         estado.mostrar_mensaje("Tema oscuro" if modo_oscuro else "Tema claro", tipo="info")
         page.update()
