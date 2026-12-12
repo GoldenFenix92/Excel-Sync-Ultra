@@ -1,39 +1,33 @@
-"""Entrypoint de Flet — ExcelSync Ultra Suite v3.0 (Fase 1).
+"""Entrypoint de Flet — ExcelSync Ultra Suite v3.0 (Fase 2).
 
 Ventana principal con:
 - Barra de título y toggle claro/oscuro (persistido en client_storage).
 - NavigationRail lateral con 5 destinos (Sync, Unlock, Clean, Repair, Audit)
   usando los colores de la paleta de styles.json.
-- Contenedor principal que muestra la vista activa.
-- ft.FilePicker para seleccionar archivos de entrada.
-- Cada módulo es una vista separada (función que devuelve ft.Control).
+- Contenedor principal que muestra la vista activa (vistas modulares de views/).
+- Cada módulo es una vista separada (crear_*_view) que devuelve ft.Control.
 - Al iniciar se muestra la vista de Sync por defecto.
 
-Este archivo es NUEVO y no modifica archivos existentes.
+Este archivo integra las vistas modulares de views/ (Fase 2), reemplazando las
+vistas INLINE de la Fase 1. No modifica archivos originales (*_ui.py,
+*_logic.py, main.py, ui_theme.py, services/*_service.py).
 """
 
 import flet as ft
 
 from ui_theme_flet import (
-    SYNC,
-    UNLOCK,
-    CLEAN,
-    REPAIR,
-    AUDIT,
     MODULOS,
     EstadoUI,
     configurar_tema,
-    obtener_color_modulo,
-    resource_path,
 )
 
-import services.sync_service as sync_service
-import services.unlock_service as unlock_service
-import services.clean_service as clean_service
-import services.repair_service as repair_service
-import services.audit_service as audit_service
+from views.sync_view import crear_sync_view
+from views.unlock_view import crear_unlock_view
+from views.clean_view import crear_clean_view
+from views.repair_view import crear_repair_view
+from views.audit_view import crear_audit_view
 
-# Íconos de Flet para cada módulo
+# Íconos de Flet para cada módulo (Flet 1.1.4: ft.icons.Icons.<NOMBRE>)
 ICONOS = {
     "sync": ft.icons.Icons.SYNC,
     "unlock": ft.icons.Icons.LOCK_OPEN,
@@ -52,414 +46,25 @@ NOMBRES_MODULOS = {
 
 TITULO_APP = "ExcelSync Ultra Suite v3.0"
 
-
-def _seleccionar_archivo(page: ft.Page, on_seleccionado) -> None:
-    """Abre un FilePicker para seleccionar un archivo de entrada."""
-
-    def _on_resultado(e: ft.FilePickerResultEvent):
-        if e.files:
-            on_seleccionado(e.files[0].path)
-
-    file_picker = ft.FilePicker(on_result=_on_resultado)
-    page.overlay.append(file_picker)
-    page.update()
-    file_picker.pick_files(
-        allow_multiple=False,
-        allowed_extensions=["xlsx", "xls", "csv"],
-    )
-
-
-def _ejecutar_en_fondo(page: ft.Page, trabajo, on_resultado) -> None:
-    """Ejecuta `trabajo` en un hilo de fondo y `on_resultado` en la UI."""
-
-    def _correr():
-        try:
-            resultado = trabajo()
-        except Exception as error:  # pragma: no cover - defensa
-            resultado = ("error", str(error))
-        page.run_thread(lambda: on_resultado(resultado))
-
-    page.run_thread(_correr)
-
-
-def _campo_texto(etiqueta: str, valor: str = "", ancho: int = 320) -> ft.TextField:
-    return ft.TextField(label=etiqueta, value=valor, width=ancho)
-
-
-# =====================================================================
-# VISTA: SYNC
-# =====================================================================
-
-def _vista_sync(page: ft.Page, estado: EstadoUI) -> ft.Control:
-    txt_nat = _campo_texto("Archivo nativo (.xlsx)")
-    txt_ext = _campo_texto("Archivo externo (.xlsx)")
-    txt_hoja_nat = _campo_texto("Hoja nativa", ancho=200)
-    txt_hoja_ext = _campo_texto("Hoja externa", ancho=200)
-    txt_llave_nat = _campo_texto("Columna llave nativa", ancho=200)
-    txt_llave_ext = _campo_texto("Columna llave externa", ancho=200)
-    txt_mapeo = _campo_texto("Mapeo (destino=origen, ...)", valor="", ancho=420)
-
-    progreso = ft.ProgressBar(value=0, visible=False, width=400)
-    btn_abrir = ft.ElevatedButton("Abrir archivo de salida", visible=False)
-    ruta_salida_actual = {"ruta": None}
-
-    def sel_nat(e):
-        _seleccionar_archivo(page, lambda r: setattr(txt_nat, "value", r) or page.update())
-
-    def sel_ext(e):
-        _seleccionar_archivo(page, lambda r: setattr(txt_ext, "value", r) or page.update())
-
-    def ejecutar(e):
-        btn_abrir.visible = False
-        progreso.visible = True
-        progreso.value = 0
-        page.update()
-
-        def trabajo():
-            mapeo = {}
-            if txt_mapeo.value.strip():
-                for par in txt_mapeo.value.split(","):
-                    par = par.strip()
-                    if "=" in par:
-                        d, o = par.split("=", 1)
-                        mapeo[d.strip()] = o.strip()
-            return sync_service.procesar_actualizacion_adaptado(
-                page=page,
-                ruta_nat=txt_nat.value,
-                hoja_nat=txt_hoja_nat.value,
-                ruta_ext=txt_ext.value,
-                hoja_ext=txt_hoja_ext.value,
-                col_llave_nat=txt_llave_nat.value,
-                col_llave_ext=txt_llave_ext.value,
-                mapeo=mapeo,
-                progreso_control=progreso,
-            )
-
-        def finalizar(resultado):
-            progreso.visible = False
-            page.update()
-            if isinstance(resultado, tuple) and resultado[0] == "error":
-                estado.mostrar_mensaje(resultado[1], tipo="error")
-                return
-            mensaje = resultado
-            if mensaje and not mensaje.startswith("Error"):
-                ruta_salida_actual["ruta"] = mensaje
-                btn_abrir.visible = True
-                estado.mostrar_mensaje("Sincronización completada.", tipo="exito")
-            else:
-                estado.mostrar_mensaje(mensaje or "Error desconocido.", tipo="error")
-            page.update()
-
-        _ejecutar_en_fondo(page, trabajo, finalizar)
-
-    def abrir_salida(e):
-        if ruta_salida_actual["ruta"]:
-            sync_service.abrir_archivo_final(ruta_salida_actual["ruta"])
-
-    btn_abrir.on_click = abrir_salida
-
-    return ft.Column(
-        [
-            ft.Text("Sincronización de datos", size=22, weight=ft.FontWeight.BOLD, color=SYNC),
-            ft.Divider(),
-            ft.Row([ft.ElevatedButton("Seleccionar nativo", icon=ft.icons.Icons.FILE_OPEN, on_click=sel_nat), txt_nat], wrap=True),
-            ft.Row([ft.ElevatedButton("Seleccionar externo", icon=ft.icons.Icons.FILE_OPEN, on_click=sel_ext), txt_ext], wrap=True),
-            ft.Row([txt_hoja_nat, txt_hoja_ext, txt_llave_nat, txt_llave_ext], wrap=True),
-            ft.Row([txt_mapeo], wrap=True),
-            ft.Row([progreso], wrap=True),
-            ft.Row([ft.ElevatedButton("Procesar actualización", icon=ft.icons.Icons.SYNC, on_click=ejecutar), btn_abrir], wrap=True),
-            ft.Text("Nota: genera un archivo de salida nuevo; no modifica los originales.", size=12, color=ft.colors.ON_SURFACE_VARIANT),
-        ],
-        spacing=12,
-    )
-
-
-# =====================================================================
-# VISTA: UNLOCK
-# =====================================================================
-
-def _vista_unlock(page: ft.Page, estado: EstadoUI) -> ft.Control:
-    txt = _campo_texto("Archivo a liberar (.xlsx)")
-    progreso = ft.ProgressBar(value=0, visible=False, width=400)
-    btn_abrir = ft.ElevatedButton("Abrir archivo liberado", visible=False)
-    ruta_salida_actual = {"ruta": None}
-
-    def sel(e):
-        _seleccionar_archivo(page, lambda r: setattr(txt, "value", r) or page.update())
-
-    def ejecutar(e):
-        btn_abrir.visible = False
-        progreso.visible = True
-        progreso.value = 0
-        page.update()
-
-        def trabajo():
-            return unlock_service.quitar_proteccion_excel(page=page, ruta_original=txt.value)
-
-        def finalizar(resultado):
-            progreso.visible = False
-            page.update()
-            exito, mensaje = resultado
-            if exito:
-                ruta_salida_actual["ruta"] = mensaje
-                btn_abrir.visible = True
-                estado.mostrar_mensaje("Protección eliminada.", tipo="exito")
-            else:
-                estado.mostrar_mensaje(mensaje, tipo="error")
-            page.update()
-
-        _ejecutar_en_fondo(page, trabajo, finalizar)
-
-    def abrir_salida(e):
-        if ruta_salida_actual["ruta"]:
-            sync_service.abrir_archivo_final(ruta_salida_actual["ruta"])
-
-    btn_abrir.on_click = abrir_salida
-
-    return ft.Column(
-        [
-            ft.Text("Unlock — Quitar protección", size=22, weight=ft.FontWeight.BOLD, color=UNLOCK),
-            ft.Divider(),
-            ft.Row([ft.ElevatedButton("Seleccionar archivo", icon=ft.icons.Icons.FILE_OPEN, on_click=sel), txt], wrap=True),
-            ft.Row([progreso], wrap=True),
-            ft.Row([ft.ElevatedButton("Liberar archivo", icon=ft.icons.Icons.LOCK_OPEN, on_click=ejecutar), btn_abrir], wrap=True),
-            ft.Text("Genera una copia con sufijo _LIBERADO sin modificar el original.", size=12, color=ft.colors.ON_SURFACE_VARIANT),
-        ],
-        spacing=12,
-    )
-
-
-# =====================================================================
-# VISTA: CLEAN
-# =====================================================================
-
-def _vista_clean(page: ft.Page, estado: EstadoUI) -> ft.Control:
-    txt = _campo_texto("Archivo a limpiar (.xlsx)")
-    progreso = ft.ProgressBar(value=0, visible=False, width=400)
-    btn_abrir = ft.ElevatedButton("Abrir archivo limpio", visible=False)
-    ruta_salida_actual = {"ruta": None}
-
-    def sel(e):
-        _seleccionar_archivo(page, lambda r: setattr(txt, "value", r) or page.update())
-
-    def ejecutar(e):
-        btn_abrir.visible = False
-        progreso.visible = True
-        progreso.value = 0
-        page.update()
-
-        def trabajo():
-            return clean_service.limpiar_excel_extremo(page=page, ruta_original=txt.value, progreso_control=progreso)
-
-        def finalizar(resultado):
-            progreso.visible = False
-            page.update()
-            exito, mensaje = resultado
-            if exito:
-                ruta_salida_actual["ruta"] = mensaje
-                btn_abrir.visible = True
-                estado.mostrar_mensaje("Archivo limpiado.", tipo="exito")
-            else:
-                estado.mostrar_mensaje(mensaje, tipo="error")
-            page.update()
-
-        _ejecutar_en_fondo(page, trabajo, finalizar)
-
-    def abrir_salida(e):
-        if ruta_salida_actual["ruta"]:
-            sync_service.abrir_archivo_final(ruta_salida_actual["ruta"])
-
-    btn_abrir.on_click = abrir_salida
-
-    return ft.Column(
-        [
-            ft.Text("Clean — Optimizar archivo", size=22, weight=ft.FontWeight.BOLD, color=CLEAN),
-            ft.Divider(),
-            ft.Row([ft.ElevatedButton("Seleccionar archivo", icon=ft.icons.Icons.FILE_OPEN, on_click=sel), txt], wrap=True),
-            ft.Row([progreso], wrap=True),
-            ft.Row([ft.ElevatedButton("Limpiar", icon=ft.icons.Icons.DELETE, on_click=ejecutar), btn_abrir], wrap=True),
-            ft.Text("Elimina rangos fantasma y filas/columnas vacías. Genera _LIMPIO.", size=12, color=ft.colors.ON_SURFACE_VARIANT),
-        ],
-        spacing=12,
-    )
-
-
-# =====================================================================
-# VISTA: REPAIR
-# =====================================================================
-
-def _vista_repair(page: ft.Page, estado: EstadoUI) -> ft.Control:
-    txt = _campo_texto("Archivo a reparar/convertir")
-    progreso = ft.ProgressBar(value=0, visible=False, width=400)
-    btn_abrir = ft.ElevatedButton("Abrir archivo de salida", visible=False)
-    ruta_salida_actual = {"ruta": None}
-
-    def sel(e):
-        _seleccionar_archivo(page, lambda r: setattr(txt, "value", r) or page.update())
-
-    def ejecutar_rescatar(e):
-        btn_abrir.visible = False
-        progreso.visible = True
-        progreso.value = 0
-        page.update()
-
-        def trabajo():
-            return repair_service.recuperar_datos_forense(page=page, ruta_original=txt.value, progreso_control=progreso)
-
-        def finalizar(resultado):
-            progreso.visible = False
-            page.update()
-            exito, mensaje = resultado
-            if exito:
-                ruta_salida_actual["ruta"] = mensaje
-                btn_abrir.visible = True
-                estado.mostrar_mensaje("Datos rescatados forense.", tipo="exito")
-            else:
-                estado.mostrar_mensaje(mensaje, tipo="error")
-            page.update()
-
-        _ejecutar_en_fondo(page, trabajo, finalizar)
-
-    def ejecutar_convertir(e):
-        btn_abrir.visible = False
-        progreso.visible = True
-        progreso.value = 0
-        page.update()
-
-        def trabajo():
-            return repair_service.convertir_a_moderno(page=page, ruta_original=txt.value, progreso_control=progreso)
-
-        def finalizar(resultado):
-            progreso.visible = False
-            page.update()
-            exito, mensaje = resultado
-            if exito:
-                ruta_salida_actual["ruta"] = mensaje
-                btn_abrir.visible = True
-                estado.mostrar_mensaje("Convertido a .xlsx.", tipo="exito")
-            else:
-                estado.mostrar_mensaje(mensaje, tipo="error")
-            page.update()
-
-        _ejecutar_en_fondo(page, trabajo, finalizar)
-
-    def abrir_salida(e):
-        if ruta_salida_actual["ruta"]:
-            sync_service.abrir_archivo_final(ruta_salida_actual["ruta"])
-
-    btn_abrir.on_click = abrir_salida
-
-    return ft.Column(
-        [
-            ft.Text("Repair — Recuperación forense", size=22, weight=ft.FontWeight.BOLD, color=REPAIR),
-            ft.Divider(),
-            ft.Row([ft.ElevatedButton("Seleccionar archivo", icon=ft.icons.Icons.FILE_OPEN, on_click=sel), txt], wrap=True),
-            ft.Row([progreso], wrap=True),
-            ft.Row(
-                [
-                    ft.ElevatedButton("Rescatar forense", icon=ft.icons.Icons.SEARCH, on_click=ejecutar_rescatar),
-                    ft.ElevatedButton("Convertir a moderno", icon=ft.icons.Icons.BUILD, on_click=ejecutar_convertir),
-                    btn_abrir,
-                ],
-                wrap=True,
-            ),
-            ft.Text("Extrae datos del XML interno o convierte .xls/.csv a .xlsx moderno.", size=12, color=ft.colors.ON_SURFACE_VARIANT),
-        ],
-        spacing=12,
-    )
-
-
-# =====================================================================
-# VISTA: AUDIT
-# =====================================================================
-
-def _vista_audit(page: ft.Page, estado: EstadoUI) -> ft.Control:
-    txt = _campo_texto("Archivo a auditar (.xlsx)")
-    progreso = ft.ProgressBar(value=0, visible=False, width=400)
-    tabla = ft.DataTable(
-        columns=[
-            ft.DataColumn(ft.Text("Tipo")),
-            ft.DataColumn(ft.Text("Hoja")),
-            ft.DataColumn(ft.Text("Celda")),
-            ft.DataColumn(ft.Text("Fórmula/Valor")),
-        ],
-        rows=[],
-        column_spacing=12,
-    )
-    cont_tabla = ft.Column([tabla], scroll=ft.ScrollMode.AUTO, height=260)
-
-    def sel(e):
-        _seleccionar_archivo(page, lambda r: setattr(txt, "value", r) or page.update())
-
-    def ejecutar(e):
-        tabla.rows.clear()
-        cont_tabla.update()
-        progreso.visible = True
-        progreso.value = 0
-        page.update()
-
-        def trabajo():
-            return audit_service.auditar_formulas(page=page, ruta_archivo=txt.value, progreso_control=progreso)
-
-        def finalizar(resultado):
-            progreso.visible = False
-            page.update()
-            exito, errores, vinculos = resultado
-            if not exito:
-                estado.mostrar_mensaje(errores, tipo="error")
-                page.update()
-                return
-            for err in errores or []:
-                tabla.rows.append(
-                    ft.DataRow(
-                        cells=[
-                            ft.DataCell(ft.Text("Error")),
-                            ft.DataCell(ft.Text(err.get("hoja", ""))),
-                            ft.DataCell(ft.Text(err.get("celda", ""))),
-                            ft.DataCell(ft.Text(err.get("formula", ""))),
-                        ]
-                    )
-                )
-            for vinc in vinculos or []:
-                tabla.rows.append(
-                    ft.DataRow(
-                        cells=[
-                            ft.DataCell(ft.Text("Vínculo")),
-                            ft.DataCell(ft.Text(vinc.get("hoja", ""))),
-                            ft.DataCell(ft.Text(vinc.get("celda", ""))),
-                            ft.DataCell(ft.Text(str(vinc.get("vinculo", "")))),
-                        ]
-                    )
-                )
-            total = len(tabla.rows)
-            estado.mostrar_mensaje(f"Auditoría completada: {total} hallazgos.", tipo="exito" if total else "info")
-            cont_tabla.update()
-            page.update()
-
-        _ejecutar_en_fondo(page, trabajo, finalizar)
-
-    return ft.Column(
-        [
-            ft.Text("Audit — Auditoría de fórmulas", size=22, weight=ft.FontWeight.BOLD, color=AUDIT),
-            ft.Divider(),
-            ft.Row([ft.ElevatedButton("Seleccionar archivo", icon=ft.icons.Icons.FILE_OPEN, on_click=sel), txt], wrap=True),
-            ft.Row([progreso], wrap=True),
-            ft.Row([ft.ElevatedButton("Auditar fórmulas", icon=ft.icons.Icons.AUDIT, on_click=ejecutar)], wrap=True),
-            ft.Text("Hallazgos", weight=ft.FontWeight.BOLD),
-            cont_tabla,
-            ft.Text("Detecta errores de cálculo y vínculos externos.", size=12, color=ft.colors.ON_SURFACE_VARIANT),
-        ],
-        spacing=12,
-    )
-
-
+# Mapeo de módulo -> función creadora de vista (alias crear_*_view).
 VISTAS = {
-    "sync": _vista_sync,
-    "unlock": _vista_unlock,
-    "clean": _vista_clean,
-    "repair": _vista_repair,
-    "audit": _vista_audit,
+    "sync": crear_sync_view,
+    "unlock": crear_unlock_view,
+    "clean": crear_clean_view,
+    "repair": crear_repair_view,
+    "audit": crear_audit_view,
 }
+
+
+def on_archivo_seleccionado(ruta: str, tipo: str | None = None) -> None:
+    """Callback simple recibido por las vistas al seleccionar un archivo.
+
+    Las vistas modulares gestionan su propio FilePicker internamente; este
+    callback se pasa por consistencia y puede usarse para notificar o registrar
+    la selección si fuera necesario.
+    """
+    # placeholder intencionalmente vacío: las views son autosuficientes
+    pass
 
 
 def main(page: ft.Page) -> None:
@@ -481,7 +86,7 @@ def main(page: ft.Page) -> None:
     contenido_actual = {"modulo": "sync"}
 
     contenedor = ft.Container(
-        content=VISTAS["sync"](page, estado),
+        content=crear_sync_view(page, estado, on_archivo_seleccionado),
         expand=True,
         padding=20,
     )
@@ -489,7 +94,8 @@ def main(page: ft.Page) -> None:
     def cambiar_vista(modulo: str):
         contenido_actual["modulo"] = modulo
         configurar_tema(page, modo_oscuro, modulo_activo=modulo)
-        contenedor.content = VISTAS[modulo](page, estado)
+        creadora = VISTAS[modulo]
+        contenedor.content = creadora(page, estado, on_archivo_seleccionado)
         page.update()
 
     # --- NavigationRail ------------------------------------------------------
