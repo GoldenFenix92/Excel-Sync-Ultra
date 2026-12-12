@@ -158,12 +158,6 @@ def crear_encabezado(
     textos = ttk.Frame(marco)
     textos.pack(side="left", fill="x", expand=True)
 
-    ttk.Label(
-        textos,
-        text=f"MÓDULO {numero}",
-        font=(FUENTE, 8, "bold"),
-        foreground=color,
-    ).pack(anchor="w")
     ttk.Label(textos, text=titulo, style="H1.TLabel").pack(
         anchor="w", pady=(2, 0)
     )
