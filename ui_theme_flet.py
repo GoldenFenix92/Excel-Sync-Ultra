@@ -180,19 +180,54 @@ class EstadoUI:
         color = colores.get(tipo, SYNC)
 
         try:
-            self.page.snack_bar = ft.SnackBar(
-                content=ft.Text(mensaje, color=ft.colors.WHITE),
-                bgcolor=color,
-                open=True,
-                duration=duracion,
+            # Flet 1.1.4: page.snack_bar ya no existe. La API correcta es
+            # page.show_dialog(ft.SnackBar(...)) donde SnackBar es un
+            # DialogControl cuyo primer campo posicional es content.
+            self.page.show_dialog(
+                ft.SnackBar(
+                    ft.Text(mensaje, color=ft.colors.WHITE),
+                    bgcolor=color,
+                    duration=duracion,
+                )
             )
         except Exception:
-            # Flet versión distinta: crear SnackBar sin open y asignar después
-            self.page.snack_bar = ft.SnackBar(
-                content=ft.Text(mensaje, color=ft.colors.WHITE),
-                bgcolor=color,
-                duration=duracion,
-            )
-            self.page.snack_bar.open = True
+            # No romper la app si el toast falla por cualquier motivo.
+            LOG.warning("No se pudo mostrar el toast: %s", mensaje)
 
-        self.page.update()
+    # ------------------------------------------------------------------
+    # Persistencia de preferencias (JSON local, robusto y sincrono)
+    # ------------------------------------------------------------------
+
+    def _preferences_path(self) -> str:
+        """Ruta del archivo preferences.json junto al ejecutable/script."""
+        base = getattr(sys, "_MEIPASS", None)
+        if base:
+            # En PyInstaller onedir, _MEIPASS es temporal; escribir junto al exe.
+            base = os.path.dirname(sys.executable)
+        else:
+            base = os.path.dirname(os.path.abspath(__file__))
+        return os.path.join(base, "preferences.json")
+
+    def cargar_preferencia(self, clave: str, default=None):
+        """Lee una preferencia desde preferences.json (devuelve default si no existe)."""
+        try:
+            with open(self._preferences_path(), "r", encoding="utf-8") as f:
+                datos = json.load(f)
+            return datos.get(clave, default)
+        except (FileNotFoundError, json.JSONDecodeError, OSError):
+            return default
+
+    def guardar_preferencia(self, clave: str, valor) -> None:
+        """Guarda una preferencia en preferences.json (crea el archivo si falta)."""
+        try:
+            ruta = self._preferences_path()
+            try:
+                with open(ruta, "r", encoding="utf-8") as f:
+                    datos = json.load(f)
+            except (FileNotFoundError, json.JSONDecodeError):
+                datos = {}
+            datos[clave] = valor
+            with open(ruta, "w", encoding="utf-8") as f:
+                json.dump(datos, f, ensure_ascii=False, indent=2)
+        except OSError as error:
+            LOG.warning("No se pudo guardar la preferencia %s: %s", clave, error)

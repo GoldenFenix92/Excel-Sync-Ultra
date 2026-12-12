@@ -76,11 +76,12 @@ def main(page: ft.Page) -> None:
     page.padding = 0
     page.spacing = 0
 
-    # --- Persistencia de tema ------------------------------------------------
-    modo_oscuro_guardado = page.client_storage.get("tema_oscuro")
-    modo_oscuro = True if modo_oscuro_guardado is None else bool(modo_oscuro_guardado)
-
+    # --- Persistencia de tema (JSON local, robusto y sincrono) ---------------
+    # page.client_storage no existe en Flet 1.1.4. Usamos EstadoUI para leer/
+    # escribir preferences.json junto al ejecutable.
     estado = EstadoUI(page)
+    modo_oscuro_guardado = estado.cargar_preferencia("tema_oscuro", None)
+    modo_oscuro = True if modo_oscuro_guardado is None else bool(modo_oscuro_guardado)
     configurar_tema(page, modo_oscuro, modulo_activo="sync")
 
     contenido_actual = {"modulo": "sync"}
@@ -159,7 +160,7 @@ def main(page: ft.Page) -> None:
     def toggle_tema(e):
         nonlocal modo_oscuro
         modo_oscuro = not modo_oscuro
-        page.client_storage.set("tema_oscuro", modo_oscuro)
+        estado.guardar_preferencia("tema_oscuro", modo_oscuro)
         btn_tema.icon = ft.icons.Icons.DARK_MODE if modo_oscuro else ft.icons.Icons.LIGHT_MODE
         configurar_tema(page, modo_oscuro, modulo_activo=contenido_actual["modulo"])
         estado.mostrar_mensaje("Tema oscuro" if modo_oscuro else "Tema claro", tipo="info")
