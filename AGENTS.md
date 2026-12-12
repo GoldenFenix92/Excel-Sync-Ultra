@@ -12,6 +12,10 @@
 - **Bucles**: Tras **10 intentos fallidos** sobre el mismo problema, detenerse y
   cambiar de modelo entregando el contexto acumulado (ver
   `.agents/rules/infinite-loop-prevention.md`).
+- **Autodelegación**: Delegar automáticamente al subagente OmniRoute adecuado
+  según el tipo de tarea, **sin pedir permiso al usuario**. Si ese subagente
+  falla, re-delegar al siguiente combo de la cadena de failover para optimizar
+  el tiempo (ver `.agents/rules/autodelegation.md`).
 
 ## Core Architecture
 - **Type**: Desktop Application (Python + `ttkbootstrap`).
