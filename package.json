@@ -1,0 +1,15 @@
+{
+  "name": "excel-sync-ultra",
+  "version": "3.0.0",
+  "description": "ExcelSync Ultra Suite - Migrated to ttkbootstrap",
+  "author": "LSC",
+  "main": "main.py",
+  "scripts": {
+    "start": "python main.py",
+    "test": "python -m pytest tests/",
+    "build": "pyinstaller \"ExcelSync Ultra.spec\"",
+    "clean": "python clean_logic.py"
+  },
+  "keywords": ["excel", "synchronization", "ttkbootstrap", "desktop"],
+  "license": "MIT"
+}

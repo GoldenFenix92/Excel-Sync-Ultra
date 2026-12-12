@@ -1,131 +1,177 @@
-import customtkinter as ctk
-from tkinter import filedialog, messagebox
-import unlock_logic
+"""Interfaz del módulo de liberación de protecciones."""
+
 import os
 import subprocess
 
-class UnlockFrame(ctk.CTkFrame):
-    def __init__(self, master, **kwargs):
+import ttkbootstrap as ttk
+from tkinter import filedialog, messagebox
+
+import unlock_logic
+
+
+class UnlockFrame(ttk.Frame):
+    """Frame principal para quitar protecciones de hojas y libros."""
+
+    def __init__(self, master: object, **kwargs: object) -> None:
+        """Inicializa la interfaz de liberación."""
         super().__init__(master, **kwargs)
-        
         self.ruta_archivo = ""
 
         # --- CABECERA ---
-        # El color naranja #e67e22 diferencia este módulo del de sincronización
-        ctk.CTkLabel(self, text="Módulo de Liberación", 
-                     font=("Roboto", 28, "bold"), 
-                     text_color=("#d35400", "#e67e22")).pack(pady=(20, 5))
-        
-        ctk.CTkLabel(self, text="Elimina protecciones de hojas y libros sin pérdida de datos.", 
-                     font=("Roboto", 13)).pack(pady=(0, 20))
+        ttk.Label(
+            self,
+            text="Módulo de Liberación",
+            font=("Roboto", 28, "bold"),
+            foreground="#d35400",
+        ).pack(pady=(20, 5))
+
+        ttk.Label(
+            self,
+            text="Elimina protecciones de hojas y libros sin pérdida de datos.",
+            font=("Roboto", 13),
+        ).pack(pady=(0, 20))
 
         # --- TARJETA DE SELECCIÓN ---
-        self.f_card = ctk.CTkFrame(self, fg_color=("#f6f8fa", "#161b22"), corner_radius=15)
+        self.f_card = ttk.LabelFrame(self, text="Archivo objetivo", padding=15)
         self.f_card.pack(pady=10, padx=60, fill="x")
 
-        ctk.CTkLabel(self.f_card, text="Archivo objetivo:", font=("Roboto", 12, "bold")).pack(pady=(15, 5))
-        
-        self.f_btns = ctk.CTkFrame(self.f_card, fg_color="transparent")
-        self.f_btns.pack(pady=10)
-        
-        self.btn_select = ctk.CTkButton(self.f_btns, 
-                                       text="SELECCIONAR EXCEL BLOQUEADO", 
-                                       command=self.seleccionar_archivo, 
-                                       fg_color="#34495e",
-                                       hover_color="#2c3e50",
-                                       height=40)
+        self.lbl_path = ttk.Label(self.f_card, text="Sin archivo seleccionado")
+        self.lbl_path.pack(pady=(0, 10))
+
+        self.f_btns = ttk.Frame(self.f_card)
+        self.f_btns.pack(pady=5)
+
+        self.btn_select = ttk.Button(
+            self.f_btns,
+            text="SELECCIONAR EXCEL BLOQUEADO",
+            command=self.seleccionar,
+            bootstyle="warning",
+        )
         self.btn_select.pack(side="left", padx=10)
-        
-        self.btn_clear = ctk.CTkButton(self.f_btns, text="Limpiar", command=self.limpiar_seleccion,
-                                      fg_color="#e74c3c", hover_color="#c0392b", height=40, width=80)
+
+        self.btn_clear = ttk.Button(
+            self.f_btns,
+            text="Limpiar",
+            command=self.limpiar,
+            bootstyle="danger-link",
+        )
         self.btn_clear.pack(side="left", padx=10)
 
-        self.lbl_file = ctk.CTkLabel(self.f_card, text="Ningún archivo seleccionado", 
-                                     text_color=("#57606a", "#8b949e"), font=("Roboto", 11, "italic"))
-        self.lbl_file.pack(pady=(0, 20))
-
-        # --- BOTÓN DE ACCIÓN PRINCIPAL (REFORZADO) ---
-        self.btn_unlock = ctk.CTkButton(self, 
-                                       text="QUITAR TODAS LAS PROTECCIONES", 
-                                       state="disabled", 
-                                       command=self.procesar,
-                                       fg_color="#e67e22", 
-                                       hover_color="#d35400",
-                                       text_color_disabled=("#bdc3c7", "#7f8c8d"),
-                                       height=65,       # Altura profesional
-                                       width=450,      # Ancho para impacto visual
-                                       font=("Roboto", 18, "bold"))
-        self.btn_unlock.pack(pady=40)
-
-        # --- SECCIÓN DE NOTAS TÉCNICAS ---
-        info_frame = ctk.CTkFrame(self, fg_color="transparent")
-        info_frame.pack(pady=10)
-        
-        info_text = (
+        # --- NOTAS TÉCNICAS ---
+        info = (
             "Conserva macros (VBA) y formatos condicionales.\n"
             "Mantiene tablas dinámicas y gráficos intactos.\n"
             "Soporta .xlsx, .xlsm, .xltx, .xltm\n"
             "Crea un archivo nuevo: 'nombre_LIBERADO.ext'."
         )
-        ctk.CTkLabel(info_frame, text=info_text, justify="left", 
-                     font=("Roboto", 12), text_color=("#57606a", "#8b949e")).pack()
+        ttk.Label(self, text=info, justify="left").pack(pady=10)
 
-    def seleccionar_archivo(self):
-        """Abre el diálogo para buscar archivos Excel soportados"""
-        path = filedialog.askopenfilename(filetypes=[("Excel OpenXML", "*.xlsx *.xlsm *.xltx *.xltm")])
-        if path:
-            self.ruta_archivo = path
-            # Mostrar solo el nombre del archivo para no saturar la UI
-            self.lbl_file.configure(text=f"Seleccionado: {os.path.basename(path)}", 
-                                     text_color=("#2ecc71", "#2ecc71"))
-            self.btn_unlock.configure(state="normal")
+        # --- BOTÓN DE EJECUCIÓN ---
+        self.btn_run = ttk.Button(
+            self,
+            text="QUITAR TODAS LAS PROTECCIONES",
+            command=self.ejecutar,
+            bootstyle="warning",
+            state="disabled",
+            width=300,
+        )
+        self.btn_run.pack(pady=20)
 
-    def limpiar_seleccion(self):
+        # --- STATUS BAR ---
+        self.status_var = ttk.StringVar(value="Listo")
+        ttk.Label(
+            self,
+            textvariable=self.status_var,
+            bootstyle="secondary",
+        ).pack(side="bottom", pady=10)
+
+    def seleccionar(self) -> None:
+        """Selecciona el archivo a liberar."""
+        ruta = filedialog.askopenfilename(
+            filetypes=[
+                ("Excel OpenXML", "*.xlsx *.xlsm *.xltx *.xltm"),
+                ("Todos los archivos", "*.*"),
+            ]
+        )
+        if not ruta:
+            return
+
+        self.ruta_archivo = ruta
+        self.lbl_path.configure(
+            text=f"Seleccionado: {os.path.basename(ruta)}",
+            foreground="#2ecc71",
+        )
+        self.btn_select.configure(state="disabled")
+        self.btn_run.configure(state="normal")
+        self.status_var.set("Archivo listo para liberar")
+
+    def limpiar(self) -> None:
+        """Limpia la selección actual."""
         self.ruta_archivo = ""
-        self.lbl_file.configure(text="Ningún archivo seleccionado", text_color=("#57606a", "#8b949e"))
-        self.btn_unlock.configure(state="disabled")
+        self.lbl_path.configure(
+            text="Sin archivo seleccionado",
+            foreground="#8b949e",
+        )
+        self.btn_select.configure(state="normal")
+        self.btn_run.configure(state="disabled")
+        self.status_var.set("Listo")
 
-    def procesar(self):
-        """Ejecuta la lógica de limpieza y maneja la respuesta"""
-        # Desactivar botón durante el proceso
-        self.btn_unlock.configure(state="disabled", text="PROCESANDO...")
-        self.update()
+    def ejecutar(self) -> None:
+        """Quita las protecciones del archivo seleccionado."""
+        if not self.ruta_archivo:
+            messagebox.showwarning(
+                "Advertencia", "Debe seleccionar un archivo."
+            )
+            return
 
-        success, result = unlock_logic.quitar_proteccion_excel(self.ruta_archivo)
-        
-        if success:
-            # Notificación con opción de abrir
-            respuesta = messagebox.askyesno("¡Éxito!", 
-                f"Protecciones eliminadas correctamente.\n\n"
-                f"Archivo: {os.path.basename(result)}\n\n"
-                "¿Deseas abrir la carpeta y ver el archivo?")
-            
-            if respuesta:
-                self.abrir_y_resaltar(result)
-        else:
-            messagebox.showerror("Error de Liberación", f"No se pudo procesar:\n{result}")
-        
-        # Restaurar botón
-        self.btn_unlock.configure(state="normal", text="QUITAR TODAS LAS PROTECCIONES")
+        self.btn_run.configure(state="disabled", text="Procesando...")
+        self.status_var.set("Procesando...")
+        self.update_idletasks()
 
-    def abrir_y_resaltar(self, path):
-        """
-        Abre el explorador de archivos de Windows y selecciona 
-        automáticamente el archivo recién creado.
-        """
-        path = os.path.normpath(path)
         try:
-            if os.name == 'nt': # Windows
-                # El comando /select resalta el archivo específico en la carpeta
-                subprocess.run(['explorer', '/select,', path])
-            else: # Mac o Linux (Abre la carpeta contenedora)
-                subprocess.run(['open', os.path.dirname(path)])
-        except Exception as e:
-            messagebox.showwarning("Aviso", f"No se pudo abrir la carpeta automáticamente:\n{e}")
+            exito, resultado = unlock_logic.quitar_proteccion_excel(
+                self.ruta_archivo
+            )
+        except Exception as error:
+            exito, resultado = False, f"Error inesperado: {error}"
+
+        if exito:
+            self.status_var.set("Completado")
+            if messagebox.askyesno(
+                "Liberación completada",
+                "Protecciones eliminadas correctamente.\n\n"
+                f"Archivo: {os.path.basename(resultado)}\n\n"
+                "¿Deseas abrir la ubicación del archivo?",
+            ):
+                self.abrir_resaltar(resultado)
+        else:
+            self.status_var.set("Error")
+            messagebox.showerror(
+                "Error de liberación",
+                f"No se pudo procesar:\n{resultado}",
+            )
+
+        self.btn_run.configure(
+            state="normal", text="QUITAR TODAS LAS PROTECCIONES"
+        )
+
+    def abrir_resaltar(self, ruta: str) -> None:
+        """Abre el explorador y resalta el archivo generado."""
+        ruta = os.path.normpath(ruta)
+        try:
+            if os.name == "nt":
+                subprocess.run(["explorer", "/select,", ruta], check=False)
+            else:
+                subprocess.run(["open", os.path.dirname(ruta)], check=False)
+        except Exception as error:
+            messagebox.showwarning(
+                "Aviso",
+                f"No se pudo abrir la carpeta automáticamente:\n{error}",
+            )
+
 
 if __name__ == "__main__":
-    # Prueba rápida de la interfaz
-    root = ctk.CTk()
-    app = UnlockFrame(root)
-    app.pack(fill="both", expand=True)
-    root.mainloop()
+    app = ttk.Window(themename="darkly")
+    frame = UnlockFrame(app)
+    frame.pack(fill="both", expand=True)
+    app.mainloop()

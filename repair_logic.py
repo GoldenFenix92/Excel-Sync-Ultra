@@ -1,85 +1,174 @@
-import os
-import zipfile
-import tempfile
-import shutil
-import pandas as pd
-import re
+"""Recuperación forense y conversión de archivos de Excel."""
 
-def rescatar_datos_crudos(ruta_original, progreso_callback=None):
-    """Extracción forense de datos: Lee XML directamente para evitar errores de estructura."""
+import os
+import re
+import shutil
+import tempfile
+import zipfile
+from collections.abc import Callable
+
+import pandas as pd
+from openpyxl.utils import column_index_from_string
+
+PATRON_CELDA = re.compile(
+    r'<c r="([A-Z]+[0-9]+)"([^>]*)>(.*?)</c>',
+    re.DOTALL,
+)
+PATRON_VALOR = re.compile(r"<v>(.*?)</v>", re.DOTALL)
+PATRON_TEXTO = re.compile(r"<t[^>]*>(.*?)</t>", re.DOTALL)
+
+
+def _nombres_hojas(tmp_dir: str) -> list[str]:
+    """Extrae los nombres de hojas desde workbook.xml si es legible."""
+    wb_path = os.path.join(tmp_dir, "xl", "workbook.xml")
+    if not os.path.exists(wb_path):
+        return []
+    try:
+        with open(wb_path, "r", encoding="utf-8", errors="ignore") as archivo:
+            contenido = archivo.read()
+        return re.findall(r'<sheet\b[^>]*name="([^"]+)"', contenido)
+    except OSError:
+        return []
+
+
+def _decodificar_celda(attrs: str, contenido: str, shared_strings: list[str]) -> str:
+    """Convierte el XML de una celda en texto legible."""
+    valor_match = PATRON_VALOR.search(contenido)
+    if valor_match:
+        valor = valor_match.group(1)
+        if 't="s"' in attrs:
+            try:
+                indice = int(valor)
+                return shared_strings[indice] if indice < len(shared_strings) else valor
+            except (TypeError, ValueError):
+                return valor
+        return valor
+
+    if 't="inlineStr"' in attrs or 't="str"' in attrs:
+        texto_match = PATRON_TEXTO.search(contenido)
+        if texto_match:
+            return texto_match.group(1)
+
+    return ""
+
+
+def _hoja_a_dataframe(xml_content: str, shared_strings: list[str]) -> pd.DataFrame:
+    """Reconstruye una hoja a partir de su XML interno."""
+    celdas: dict[tuple[int, int], str] = {}
+
+    for referencia, attrs, contenido in PATRON_CELDA.findall(xml_content):
+        coincidencia = re.match(r"([A-Z]+)([0-9]+)", referencia)
+        if not coincidencia:
+            continue
+        columna = column_index_from_string(coincidencia.group(1))
+        fila = int(coincidencia.group(2))
+        valor = _decodificar_celda(attrs, contenido, shared_strings)
+        if valor != "":
+            celdas[(fila, columna)] = valor
+
+    if not celdas:
+        return pd.DataFrame()
+
+    max_fila = max(fila for fila, _ in celdas)
+    max_columna = max(columna for _, columna in celdas)
+    grid = [["" for _ in range(max_columna)] for _ in range(max_fila)]
+
+    for (fila, columna), valor in celdas.items():
+        grid[fila - 1][columna - 1] = valor
+
+    return pd.DataFrame(grid)
+
+
+def rescatar_datos_crudos(
+    ruta_original: str,
+    progreso_callback: Callable[[float], None] | None = None,
+) -> tuple[bool, str]:
+    """Extrae datos leyendo directamente el XML interno del archivo."""
     if not os.path.exists(ruta_original):
         return False, "El archivo no existe."
 
-    nombre, ext = os.path.splitext(ruta_original)
+    nombre, _ = os.path.splitext(ruta_original)
     ruta_salida = f"{nombre}_RESCATADO_FORCE.xlsx"
     tmp_dir = tempfile.mkdtemp()
 
     try:
-        if progreso_callback: progreso_callback(0.2)
-        
-        # 1. Descomprimir manual
-        with zipfile.ZipFile(ruta_original, 'r') as zip_ref:
+        if progreso_callback:
+            progreso_callback(0.2)
+
+        with zipfile.ZipFile(ruta_original, "r") as zip_ref:
             zip_ref.extractall(tmp_dir)
 
-        # 2. Cargar Shared Strings (Textos compartidos)
-        shared_strings = []
-        ss_path = os.path.join(tmp_dir, 'xl', 'sharedStrings.xml')
+        # 1. Cargar textos compartidos
+        shared_strings: list[str] = []
+        ss_path = os.path.join(tmp_dir, "xl", "sharedStrings.xml")
         if os.path.exists(ss_path):
-            with open(ss_path, 'r', encoding='utf-8', errors='ignore') as f:
-                content = f.read()
-                shared_strings = re.findall(r'<t.*?>(.*?)</t>', content)
+            with open(ss_path, "r", encoding="utf-8", errors="ignore") as archivo:
+                shared_strings = re.findall(r"<t.*?>(.*?)</t>", archivo.read(), re.DOTALL)
 
-        if progreso_callback: progreso_callback(0.5)
+        if progreso_callback:
+            progreso_callback(0.5)
 
-        # 3. Procesar hojas XLM directamente
-        hojas_dir = os.path.join(tmp_dir, 'xl', 'worksheets')
-        datos_finales = {}
+        # 2. Procesar hojas XML
+        hojas_dir = os.path.join(tmp_dir, "xl", "worksheets")
+        if not os.path.isdir(hojas_dir):
+            return False, "El archivo no contiene hojas XML legibles."
 
-        for archivo_xml in os.listdir(hojas_dir):
-            if archivo_xml.endswith('.xml'):
-                path_h = os.path.join(hojas_dir, archivo_xml)
-                with open(path_h, 'r', encoding='utf-8', errors='ignore') as f:
-                    xml_content = f.read()
-                
-                # Extraer celdas y sus valores/índices
-                # Buscamos patrones de celdas <c r="A1" ...><v>123</v></c>
-                celdas = re.findall(r'<c r="([A-Z]+[0-9]+)".*?>(.*?)</c>', xml_content)
-                
-                data_list = []
-                for ref, contenido in celdas:
-                    v_match = re.search(r'<v>(.*?)</v>', contenido)
-                    if v_match:
-                        val = v_match.group(1)
-                        # Si la celda tiene t="s", es un índice de sharedStrings
-                        if 't="s"' in xml_content[xml_content.find(ref)-20:xml_content.find(ref)+20]:
-                            idx = int(val)
-                            val = shared_strings[idx] if idx < len(shared_strings) else val
-                        data_list.append({'Celda': ref, 'Valor': val})
-                
-                if data_list:
-                    datos_finales[archivo_xml.replace('.xml', '')] = pd.DataFrame(data_list)
+        nombres_hojas = _nombres_hojas(tmp_dir)
+        archivos_xml = sorted(
+            archivo for archivo in os.listdir(hojas_dir) if archivo.endswith(".xml")
+        )
+        datos_finales: dict[str, pd.DataFrame] = {}
 
-        # 4. Guardar rescate
+        for indice, archivo_xml in enumerate(archivos_xml):
+            path_hoja = os.path.join(hojas_dir, archivo_xml)
+            with open(path_hoja, "r", encoding="utf-8", errors="ignore") as archivo:
+                xml_content = archivo.read()
+
+            df = _hoja_a_dataframe(xml_content, shared_strings)
+            if df.empty:
+                continue
+
+            if indice < len(nombres_hojas) and nombres_hojas[indice].strip():
+                nombre_hoja = nombres_hojas[indice].strip()[:31]
+            else:
+                nombre_hoja = archivo_xml.replace(".xml", "")
+
+            datos_finales[nombre_hoja] = df
+
+        # 3. Guardar rescate
         if not datos_finales:
             return False, "No se encontraron datos legibles en el XML."
 
-        with pd.ExcelWriter(ruta_salida, engine='openpyxl') as writer:
-            for sheet, df in datos_finales.items():
-                df.to_excel(writer, sheet_name=sheet, index=False)
+        with pd.ExcelWriter(ruta_salida, engine="openpyxl") as writer:
+            for nombre_hoja, df in datos_finales.items():
+                df.to_excel(writer, sheet_name=nombre_hoja, index=False, header=False)
 
-        if progreso_callback: progreso_callback(1.0)
+        if progreso_callback:
+            progreso_callback(1.0)
+
         return True, ruta_salida
 
-    except Exception as e:
-        return False, f"Error en rescate forense: {str(e)}"
+    except Exception as error:
+        return False, f"Error en rescate forense: {str(error)}"
     finally:
-        shutil.rmtree(tmp_dir)
+        shutil.rmtree(tmp_dir, ignore_errors=True)
 
-def convertir_a_xlsx(ruta_original):
+
+def convertir_a_xlsx(ruta_original: str) -> tuple[bool, str]:
+    """Convierte un archivo .xls o .csv a .xlsx moderno."""
     try:
-        nombre, ext = os.path.splitext(ruta_original)
-        df = pd.read_csv(ruta_original) if ext.lower() == '.csv' else pd.read_excel(ruta_original)
-        out = f"{nombre}_CONVERTIDO.xlsx"
-        df.to_excel(out, index=False)
-        return True, out
-    except Exception as e: return False, str(e)
+        if not os.path.exists(ruta_original):
+            return False, "El archivo no existe."
+
+        nombre, extension = os.path.splitext(ruta_original)
+        if extension.lower() == ".csv":
+            df = pd.read_csv(ruta_original)
+        else:
+            df = pd.read_excel(ruta_original)
+
+        ruta_salida = f"{nombre}_CONVERTIDO.xlsx"
+        df.to_excel(ruta_salida, index=False)
+        return True, ruta_salida
+
+    except Exception as error:
+        return False, str(error)

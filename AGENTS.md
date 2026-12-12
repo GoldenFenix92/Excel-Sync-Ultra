@@ -1,14 +1,14 @@
-# AGENTS.md - ExcelSync Ultra v2.0
+# AGENTS.md - ExcelSync Ultra v3.0
 
-## 🛡️ Protocolo de Operación (Orquestador)
-- **Investigación**: Priorizar fuentes ejecutables (config, scripts) sobre prosa.
-- **Flujo de Trabajo**: `Análisis -> Planificación (TODO) -> Implementación -> Verificación`.
+## Protocolo de Operacion (Orquestador)
+- **Investigacion**: Priorizar fuentes ejecutables (config, scripts) sobre prosa.
+- **Flujo de Trabajo**: `Analisis -> Planificacion (TODO) -> Implementacion -> Verificacion`.
 - **Cambios**: Prohibido modificar datos originales; generar siempre archivos de salida.
-- **Verificación**: Validar cambios mediante la UI y `generador_test.py`.
-- **Comunicación**: Respuestas concisas, directas y sin preámbulos innecesarios.
+- **Verificacion**: Validar cambios mediante la UI y `generador_test.py`.
+- **Comunicacion**: Respuestas concisas, directas y sin preambulos innecesarios.
 
 ## Core Architecture
-- **Type**: Desktop Application (Python + `customtkinter`).
+- **Type**: Desktop Application (Python + `ttkbootstrap`).
 - **Pattern**: Modular UI/Logic split. Each feature has a `*_ui.py` (interface) and a `*_logic.py` (business logic).
 - **Entrypoint**: `main.py` (central hub).
 - **Modules**:
@@ -20,38 +20,43 @@
 
 ## Developer Commands
 - **Run App**: `python main.py`
-- **Installation**: `pip install -r requirements.txt` (Note: `requirements.txt` is missing from root, check `.venv` if needed).
+- **Installation**: `pip install -r requirements.txt`
+- **Test**: `python -m pytest tests/`
+- **Build**: `pyinstaller "ExcelSync Ultra.spec"`
 
 ## Key Conventions
 - **File Safety**: The system always generates a new file for output to avoid altering original user data.
-- **UI Style**: Uses `customtkinter` with a specific color palette for modules:
-    - Sync: `#3498db` | Unlock: `#e67e22` | Clean: `#2ecc71` | Repair: `#e74c3c` | Audit: `#9b59b6`.
+- **UI Style**: Uses `ttkbootstrap` with theme `darkly` and module-specific bootstyles:
+    - Sync: `primary` (#3498db) | Unlock: `warning` (#e67e22) | Clean: `success` (#2ecc71) | Repair: `danger` (#e74c3c) | Audit: `secondary` (#9b59b6).
+- **Color Palette** (defined in `styles.json`):
+    ```json
+    {
+      "sync": "#3498db",
+      "unlock": "#e67e22", 
+      "clean": "#2ecc71",
+      "repair": "#e74c3c",
+      "audit": "#9b59b6"
+    }
+    ```
 - **Builds**: Uses PyInstaller (`ExcelSync Ultra.spec`). Binaries are located in `dist/`.
 
-## Verification
-- No formal test suite found. Use `generador_test.py` for creating test data.
-- Manual verification is required via the UI for most logic changes.
-
-- **Type**: Desktop Application (Python + `customtkinter`).
-- **Pattern**: Modular UI/Logic split. Each feature has a `*_ui.py` (interface) and a `*_logic.py` (business logic).
-- **Entrypoint**: `main.py` (central hub).
-- **Modules**:
-    - `sync`: Data synchronization/normalization (`sync_ui.py`, `sync_logic.py`).
-    - `unlock`: XML-based sheet/workbook protection removal (`unlock_ui.py`, `unlock_logic.py`).
-    - `clean`: File weight optimization/ghost range removal (`clean_ui.py`, `clean_logic.py`).
-    - `repair`: Forensic data extraction from corrupt `.xlsx` (`repair_ui.py`, `repair_logic.py`).
-    - `audit`: Formula error and broken link detection (`audit_ui.py`, `audit_logic.py`).
-
-## Developer Commands
-- **Run App**: `python main.py`
-- **Installation**: `pip install -r requirements.txt` (Note: `requirements.txt` is missing from root, check `.venv` if needed).
-
-## Key Conventions
-- **File Safety**: The system always generates a new file for output to avoid altering original user data.
-- **UI Style**: Uses `customtkinter` with a specific color palette for modules:
-    - Sync: `#3498db` | Unlock: `#e67e22` | Clean: `#2ecc71` | Repair: `#e74c3c` | Audit: `#9b59b6`.
-- **Builds**: Uses PyInstaller (`ExcelSync Ultra.spec`). Binaries are located in `dist/`.
+## Migracion ttkbootstrap
+- **Ver**: `.agents/rules/` para reglas obligatorias de calidad post-cambio.
+- **Skills**: `.agents/skills/frontend-design/` y `brand-guidelines/` para migracion de UI.
+- **Reglas de widgets**:
+    - `ttk.Label` y `scrolledtext.ScrolledText` aceptan `font=(...)`.
+    - `ttk.Button`, `ttk.Checkbutton` y `ttk.Radiobutton` **NO** aceptan `font=`
+      (`TclError: unknown option "-font"`). Para tamaños de fuente usar
+      `ttk.Style().configure(...)` o dejar que `bootstyle` controle el estilo.
+    - Usar `font` solo en etiquetas de titulo/subtitulo.
+- **Recursos empaquetados**: `styles.json` y `logo.ico` se incluyen via
+  `datas` en `ExcelSync Ultra.spec`; `main.py` los resuelve con
+  `resource_path()` (compatible con `_MEIPASS`).
+- **Salida del build**: `dist/ExcelSync Ultra/ExcelSync Ultra.exe` (onedir).
 
 ## Verification
-- No formal test suite found. Use `generador_test.py` for creating test data.
-- Manual verification is required via the UI for most logic changes.
+- Ejecutar `python -m pytest tests/` antes de cada commit (suite automatizada).
+- `tests/test_logic_modules.py` valida los módulos de lógica con archivos temporales.
+- `tests/test_logic_contracts.py` valida que las UI solo llamen funciones de lógica existentes.
+- Use `generador_test.py` para crear datos de prueba manuales.
+- Verificación manual de la UI requerida para cambios visuales.

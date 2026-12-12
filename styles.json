@@ -1,5 +1,14 @@
 {
-  "theme": {
+  "version": "3.0.0",
+  "theme": "darkly",
+  "bootstyle": {
+    "sync": "primary",
+    "unlock": "warning",
+    "clean": "success",
+    "repair": "danger",
+    "audit": "secondary"
+  },
+  "colors": {
     "sync": "#3498db",
     "unlock": "#e67e22",
     "clean": "#2ecc71",
