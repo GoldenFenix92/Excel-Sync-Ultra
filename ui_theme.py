@@ -61,7 +61,7 @@ COLORES = {
 
 
 def _colores(tema: str) -> dict:
-    return COLORES.get(tema, COLORES["superhero"])
+    return COLORES.get(tema, COLORES["minty-dark"])
 
 
 class BandejaUI:
