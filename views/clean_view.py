@@ -31,9 +31,10 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
     # ------------------------------------------------------------------
     # Controles de selección de archivo
     # ------------------------------------------------------------------
-    # En Flet 1.1.4 el FilePicker es un Service, no un Control.
-    # No se añade a page.overlay; se registra automáticamente al crearlo.
+    # En Flet 1.1.4 el FilePicker es un Service.
+    # Se debe añadir a page.overlay para que el callback on_result funcione.
     file_picker = ft.FilePicker()
+    page.overlay.append(file_picker)
 
     txt_archivo = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
 
@@ -151,7 +152,10 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                         ft.FilledButton(
                             "Seleccionar archivo",
                             icon=ft.icons.Icons.FOLDER,
-                            on_click=lambda _: file_picker.pick_files(allow_multiple=False),
+                            on_click=lambda _: file_picker.pick_files(
+                                allow_multiple=False,
+                                allowed_extensions=[".xlsx", ".xlsm", ".xltx", ".xltm"]
+                            ),
                         ),
                         ft.Container(height=8),
                         txt_archivo,

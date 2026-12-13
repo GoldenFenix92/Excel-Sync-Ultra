@@ -30,3 +30,6 @@ PRUEBA_*.xlsx
 temp_*.xlsx
 # --- Preferencias locales de la app (generadas en runtime) ---
 preferences.json
+
+# --- Tester temporal de UI (no commitear) ---
+test_alertas_ui.py

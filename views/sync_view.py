@@ -31,10 +31,12 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
     # ------------------------------------------------------------------
     # Controles de selección de archivo
     # ------------------------------------------------------------------
-    # En Flet 1.1.4 el FilePicker es un Service, no un Control.
-    # No se añade a page.overlay; se registra automáticamente al crearlo.
+    # En Flet 1.1.4 el FilePicker es un Service.
+    # Se debe añadir a page.overlay para que el callback on_result funcione.
     file_picker_nativa = ft.FilePicker()
     file_picker_externa = ft.FilePicker()
+    page.overlay.append(file_picker_nativa)
+    page.overlay.append(file_picker_externa)
 
     txt_archivo_nativa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
     txt_archivo_externa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
@@ -259,12 +261,18 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                                 ft.FilledButton(
                                     "Seleccionar archivo nativo",
                                     icon=ft.icons.Icons.FOLDER,
-                                    on_click=lambda _: file_picker_nativa.pick_files(allow_multiple=False),
+                                    on_click=lambda _: file_picker_nativa.pick_files(
+                                        allow_multiple=False,
+                                        allowed_extensions=[".xlsx", ".xlsm", ".xltx", ".xltm"]
+                                    ),
                                 ),
                                 ft.FilledButton(
                                     "Seleccionar archivo externo",
                                     icon=ft.icons.Icons.ATTACH_FILE,
-                                    on_click=lambda _: file_picker_externa.pick_files(allow_multiple=False),
+                                    on_click=lambda _: file_picker_externa.pick_files(
+                                        allow_multiple=False,
+                                        allowed_extensions=[".xlsx", ".xlsm", ".xltx", ".xltm"]
+                                    ),
                                 ),
                             ],
                             spacing=12,

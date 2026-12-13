@@ -199,3 +199,144 @@ def test_imports_vistas_sin_error():
     from views.clean_view import crear_clean_view  # noqa: F401
     from views.repair_view import crear_repair_view  # noqa: F401
     from views.audit_view import crear_audit_view  # noqa: F401
+
+
+# ---------------------------------------------------------------------------
+# Test: FilePicker registrado en page.overlay
+# ---------------------------------------------------------------------------
+
+
+def test_filepicker_registrado_sync():
+    """Test que sync_view registra FilePickers en page.overlay."""
+    import flet as ft
+    from views.sync_view import crear_sync_view
+    from ui_theme_flet import EstadoUI, SYNC
+
+    # Mock page con overlay
+    class MockPage:
+        overlay = []
+        def update(self): pass
+
+    page = MockPage()
+    estado = EstadoUI(SYNC)
+    crear_sync_view(page, estado)
+
+    # Verificar que se registraron 2 FilePickers (nativa y externa)
+    filepickers = [o for o in page.overlay if type(o).__name__ == "FilePicker"]
+    assert len(filepickers) == 2, (
+        f"sync_view debe registrar 2 FilePickers, tiene {len(filepickers)}"
+    )
+
+
+def test_filepicker_registrado_unlock():
+    """Test que unlock_view registra FilePickers en page.overlay."""
+    import flet as ft
+    from views.unlock_view import crear_unlock_view
+    from ui_theme_flet import EstadoUI, UNLOCK
+
+    class MockPage:
+        overlay = []
+        def update(self): pass
+
+    page = MockPage()
+    estado = EstadoUI(UNLOCK)
+    crear_unlock_view(page, estado)
+
+    filepickers = [o for o in page.overlay if type(o).__name__ == "FilePicker"]
+    assert len(filepickers) == 1, (
+        f"unlock_view debe registrar 1 FilePicker, tiene {len(filepickers)}"
+    )
+
+
+def test_filepicker_registrado_clean():
+    """Test que clean_view registra FilePickers en page.overlay."""
+    import flet as ft
+    from views.clean_view import crear_clean_view
+    from ui_theme_flet import EstadoUI, CLEAN
+
+    class MockPage:
+        overlay = []
+        def update(self): pass
+
+    page = MockPage()
+    estado = EstadoUI(CLEAN)
+    crear_clean_view(page, estado)
+
+    filepickers = [o for o in page.overlay if type(o).__name__ == "FilePicker"]
+    assert len(filepickers) == 1, (
+        f"clean_view debe registrar 1 FilePicker, tiene {len(filepickers)}"
+    )
+
+
+def test_filepicker_registrado_repair():
+    """Test que repair_view registra FilePickers en page.overlay."""
+    import flet as ft
+    from views.repair_view import crear_repair_view
+    from ui_theme_flet import EstadoUI, REPAIR
+
+    class MockPage:
+        overlay = []
+        def update(self): pass
+
+    page = MockPage()
+    estado = EstadoUI(REPAIR)
+    crear_repair_view(page, estado)
+
+    filepickers = [o for o in page.overlay if type(o).__name__ == "FilePicker"]
+    assert len(filepickers) == 1, (
+        f"repair_view debe registrar 1 FilePicker, tiene {len(filepickers)}"
+    )
+
+
+def test_filepicker_registrado_audit():
+    """Test que audit_view registra FilePickers en page.overlay."""
+    import flet as ft
+    from views.audit_view import crear_audit_view
+    from ui_theme_flet import EstadoUI, AUDIT
+
+    class MockPage:
+        overlay = []
+        def update(self): pass
+
+    page = MockPage()
+    estado = EstadoUI(AUDIT)
+    crear_audit_view(page, estado)
+
+    filepickers = [o for o in page.overlay if type(o).__name__ == "FilePicker"]
+    assert len(filepickers) == 1, (
+        f"audit_view debe registrar 1 FilePicker, tiene {len(filepickers)}"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Test: allowed_extensions en pick_files
+# ---------------------------------------------------------------------------
+
+
+def test_allowed_extensions_sync_nativa():
+    """Test que sync_view (nativa) filtra extensiones Excel válidas."""
+    from pathlib import Path
+    src = Path("views/sync_view.py").read_text()
+    assert 'allowed_extensions=[".xlsx", ".xlsm", ".xltx", ".xltm"]' in src, (
+        "sync_view nativa debe tener allowed_extensions para Excel"
+    )
+
+
+def test_allowed_extensions_sync_externa():
+    """Test que sync_view (externa) filtra extensiones Excel válidas."""
+    from pathlib import Path
+    src = Path("views/sync_view.py").read_text()
+    # Verificar que aparecen dos veces (nativa y externa)
+    count = src.count('allowed_extensions=[".xlsx", ".xlsm", ".xltx", ".xltm"]')
+    assert count >= 2, (
+        f"sync_view debe tener allowed_extensions en ambas pick_files, encontrado {count}"
+    )
+
+
+def test_allowed_extensions_repair():
+    """Test que repair_view incluye .xls y .csv en allowed_extensions."""
+    from pathlib import Path
+    src = Path("views/repair_view.py").read_text()
+    assert 'allowed_extensions=[".xlsx", ".xlsm", ".xltx", ".xltm", ".xls", ".csv"]' in src, (
+        "repair_view debe incluir .xls y .csv en allowed_extensions"
+    )
