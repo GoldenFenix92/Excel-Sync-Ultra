@@ -101,8 +101,11 @@ Descubiertos desde `.opencode/skills/<id>/SKILL.md`:
 - `frontend-design` - UI Flet/ttkbootstrap.
 - `brand-guidelines` - identidad visual y paleta.
 - `pdf` - extraccion, union, division, OCR de PDFs.
-- `webapp-testing` - pruebas E2E con Playwright.
-- `web-artifacts-builder` - artefactos web React/Tailwind/shadcn.
+- `security-audit` - auditoria de seguridad del repositorio.
+- `code-review` - revision de cambios antes de commitear.
+- `diagnosing-bugs` - diagnostico de errores concretos.
+- `setup-pre-commit` - hooks de pre-commit.
+- `git-guardrails` - flujo de commits y proteccion de rama main.
 
 ## OmniRoute
 - Proxy local: `http://localhost:20128/v1`; provider `@opencode/ai/providers/openai-compatible`.
