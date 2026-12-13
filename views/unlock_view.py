@@ -147,7 +147,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                 border_radius=12,
                 bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
                 padding=16,
-                border=ft.border.all(1, ft.Colors.GREY_700),
+                border=ft.Border.all(1, ft.Colors.GREY_700),
             ),
             ft.Container(height=12),
             btn_liberar,

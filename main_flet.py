@@ -152,7 +152,7 @@ def main(page: ft.Page) -> None:
             ],
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         ),
-        padding=ft.padding.symmetric(horizontal=20, vertical=12),
+        padding=ft.Padding.symmetric(horizontal=20, vertical=12),
         bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
         height=56,
     )
