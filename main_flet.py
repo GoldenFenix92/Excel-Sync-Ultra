@@ -61,6 +61,7 @@ def main(page: ft.Page):
     # Dimensiones de ventana: más vertical que el predeterminado de Flet (~1000x650)
     page.window_width = 500
     page.window_height = 1000
+    page.window_center = True
 
     estado = EstadoUI(page)
     # Leer la preferencia de tema guardada (preferences.json); por defecto oscuro.
@@ -120,7 +121,7 @@ def main(page: ft.Page):
             size=12,
             color=color_no_seleccionado,
         )
-        header.bgcolor = COLOR_HEADER_OSCURO if es_oscuro else COLOR_HEADER_CLARO
+        header.bgcolor = None if es_oscuro else COLOR_HEADER_CLARO
         txt_titulo.color = COLOR_TEXTO_OSCURO if es_oscuro else COLOR_TEXTO_CLARO
         page.update()
 
