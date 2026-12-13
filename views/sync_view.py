@@ -196,7 +196,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
 
         page.run_thread(_ejecutar)
 
-    btn_sincronizar = ft.ElevatedButton(
+    btn_sincronizar = ft.FilledButton(
         text="Sincronizar",
         icon=ft.icons.SYNC,
         bgcolor=SYNC,
@@ -256,12 +256,12 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                     [
                         ft.Row(
                             [
-                                ft.ElevatedButton(
+                                ft.FilledButton(
                                     "Seleccionar archivo nativo",
                                     icon=ft.icons.FOLDER,
                                     on_click=lambda _: file_picker_nativa.pick_files(allow_multiple=False),
                                 ),
-                                ft.ElevatedButton(
+                                ft.FilledButton(
                                     "Seleccionar archivo externo",
                                     icon=ft.icons.ATTACH_FILE,
                                     on_click=lambda _: file_picker_externa.pick_files(allow_multiple=False),
@@ -301,8 +301,8 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                         mapeo_rows,
                         ft.Row(
                             [
-                                ft.ElevatedButton("+ Agregar mapeo", icon=ft.icons.ADD, on_click=lambda _: agregar_fila_mapeo()),
-                                ft.ElevatedButton("Limpiar mapeo", icon=ft.icons.CLEAR, on_click=lambda _: limpiar_mapeo()),
+                                ft.FilledButton("+ Agregar mapeo", icon=ft.icons.ADD, on_click=lambda _: agregar_fila_mapeo()),
+                                ft.FilledButton("Limpiar mapeo", icon=ft.icons.CLEAR, on_click=lambda _: limpiar_mapeo()),
                             ],
                             spacing=8,
                         ),

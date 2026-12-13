@@ -94,7 +94,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
 
         page.run_thread(_ejecutar)
 
-    btn_liberar = ft.ElevatedButton(
+    btn_liberar = ft.FilledButton(
         text="Liberar protecciones",
         icon=ft.icons.LOCK_OPEN,
         bgcolor=UNLOCK,
@@ -134,7 +134,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
             ft.Container(
                 content=ft.Column(
                     [
-                        ft.ElevatedButton(
+                        ft.FilledButton(
                             "Seleccionar archivo objetivo",
                             icon=ft.icons.FOLDER,
                             on_click=lambda _: file_picker.pick_files(allow_multiple=False),

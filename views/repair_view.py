@@ -94,7 +94,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
 
         page.run_thread(_ejecutar)
 
-    btn_rescatar = ft.ElevatedButton(
+    btn_rescatar = ft.FilledButton(
         text="Rescatar datos",
         icon=ft.icons.SAVE,
         bgcolor=REPAIR,
@@ -139,7 +139,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
 
         page.run_thread(_ejecutar)
 
-    btn_convertir = ft.ElevatedButton(
+    btn_convertir = ft.FilledButton(
         text="Convertir moderno",
         icon=ft.icons.UPDATE,
         bgcolor=REPAIR,
@@ -179,7 +179,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
             ft.Container(
                 content=ft.Column(
                     [
-                        ft.ElevatedButton(
+                        ft.FilledButton(
                             "Seleccionar archivo",
                             icon=ft.icons.FOLDER,
                             on_click=lambda _: file_picker.pick_files(allow_multiple=False),

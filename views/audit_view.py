@@ -179,7 +179,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
 
         page.run_thread(_ejecutar)
 
-    btn_auditar = ft.ElevatedButton(
+    btn_auditar = ft.FilledButton(
         text="Auditar",
         icon=ft.icons.AUDIT,
         bgcolor=AUDIT,
@@ -219,7 +219,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
             ft.Container(
                 content=ft.Column(
                     [
-                        ft.ElevatedButton(
+                        ft.FilledButton(
                             "Seleccionar archivo",
                             icon=ft.icons.FOLDER,
                             on_click=lambda _: file_picker.pick_files(allow_multiple=False),
