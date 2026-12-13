@@ -134,7 +134,7 @@ def main(page: ft.Page):
         creadora = VISTAS[modulo]
         contenedor.content = creadora(
             page, estado, on_archivo_seleccionado,
-            file_pickers=file_pickers, rutas_seleccionadas=rutas_seleccionadas,
+            file_pickers=file_pickers,
         )
         page.update()
 
@@ -275,7 +275,7 @@ def main(page: ft.Page):
     contenedor = ft.Container(
         content=crear_sync_view(
             page, estado, on_archivo_seleccionado,
-            file_pickers=file_pickers, rutas_seleccionadas=rutas_seleccionadas,
+            file_pickers=file_pickers,
         ),
         expand=True,
         padding=20,
