@@ -58,6 +58,9 @@ def on_archivo_seleccionado(ruta: str, tipo: str | None = None) -> None:
 
 def main(page: ft.Page):
     page.title = TITULO_APP
+    # Dimensiones de ventana: más vertical que el predeterminado de Flet (~1000x650)
+    page.window_width = 850
+    page.window_height = 750
 
     estado = EstadoUI(page)
     # Leer la preferencia de tema guardada (preferences.json); por defecto oscuro.
