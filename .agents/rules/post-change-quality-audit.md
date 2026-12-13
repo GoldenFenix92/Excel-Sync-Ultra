@@ -1,36 +1,51 @@
 ---
 name: post-change-quality-audit
-description: Mandatory post-change quality audit after every modification in ExcelSync Ultra.
+description: Auditoria obligatoria de calidad despues de cada cambio; complementa las puertas pre/post tarea.
 trigger: always_on
 ---
 
-# Auditoría Obligatoria de Calidad Post-Cambio
+# Auditoria Obligatoria de Calidad Post-Cambio
 
-Después de realizar **cualquier cambio** de código, interfaz, configuración o componentes, es **obligatorio** ejecutar una auditoría de calidad antes de reportar la tarea como terminada o realizar un commit.
+Despues de **cualquier cambio** de codigo, interfaz, configuracion o componentes, es
+**obligatorio** ejecutar esta auditoria antes de reportar la tarea como terminada o de
+realizar un commit. Se aplica junto con `.agents/rules/task-verification.md`.
 
-## Checklist de Auditoría Post-Cambio
+## Checklist de Auditoria Post-Cambio
 
-1. **Suite Completa de Pruebas Automatizadas**:
-   - Ejecutar `python -m pytest tests/` y confirmar **0 errores y 0 fallos**.
-   - Si el cambio introduce lógica nueva o corrige un bug, agregar o actualizar pruebas unitarias.
+1. **Suite completa de pruebas**:
+   - `python -m pytest tests/ -q` -> **0 errores y 0 fallos**.
+   - Si el cambio introduce logica nueva o corrige un bug, agregar o actualizar pruebas.
 
-2. **Compilación del Executuable**:
-   - Ejecutar `pyinstaller ExcelSync Ultra.spec` y confirmar **0 errores de compilación**.
-   - Verificar que el binario generado en `dist/` funcione correctamente.
+2. **Sintaxis e imports**:
+   - `python -m compileall -q <archivos modificados>` o smoke import.
+   - Ningun archivo modificado debe romper el arranque.
 
-3. **Higiene y Seguridad del Código**:
-   - Cero emojis decorativos en código/UI.
-   - Cero variables o imports no usados.
-   - Todas las funciones tienen `type hints` y `docstrings`.
+3. **UI / arranque**:
+   - Si el cambio es visual o de entrypoint, `python main_flet.py` debe iniciar sin traceback.
+   - Verificacion visual: sidebar con los 5 modulos, texto legible en tema claro y oscuro,
+     acento del modulo correcto.
 
-4. **Verificación de Migración ttkbootstrap**:
-   - Confirmar que el archivo `package.json` tenga la versión adecuada (MAJOR incrementado por cambio arquitectónico).
-   - Verificar que los colores de la paleta por módulo se mantengan visualmente consistentes.
+4. **Compilacion del ejecutable** (solo release o pedido explicito):
+   - `pyinstaller "ExcelSync Ultra.spec"` -> **0 errores**.
+   - Verificar que el binario en `dist/` funcione.
 
-## Regla de Reparación Inmediata (Ciclo Cerrado)
+5. **Higiene y seguridad del codigo**:
+   - Cero emojis decorativos en codigo/UI.
+   - Cero variables o imports sin usar.
+   - Type hints y docstrings en funciones nuevas.
+   - Sin secretos, API keys ni rutas absolutas personales.
 
-- Si **cualquier** verificación de la auditoría falla, muestra advertencias inesperadas o presenta un comportamiento incorrecto:
-  1. **NO** declarar la tarea completada ni avanzar al commit.
-  2. Diagnosticar la causa raíz del problema.
-  3. Volver al código para repararlo completamente.
-  4. Repetir la auditoría de calidad desde el paso 1 hasta confirmar que **todo** funcione correctamente.
+6. **Integridad de datos**:
+   - Ningun archivo original del usuario fue modificado.
+   - Solo se generaron archivos de salida nuevos.
+
+7. **Alcance Git**:
+   - `git diff --stat` limitado a los archivos editables.
+   - Cero cambios en `*_logic.py`, `main.py`, `ui_theme.py`, `services/*_service.py`.
+
+8. **Commit y reporte**:
+   - Commit convencional en espanol con el alcance real.
+   - Reporte: combo/subagente, failover, tests, archivos, hash y riesgo residual.
+
+Si cualquier punto falla, **no se commitea**: se corrige o se re-delega con el contexto
+acumulado.

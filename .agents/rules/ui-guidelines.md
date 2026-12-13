@@ -1,31 +1,57 @@
 ---
 name: ui-guidelines
-description: Rules for building UI components in ExcelSync Ultra.
+description: Guias de UI para ExcelSync Ultra con Flet 1.1.4 (activo) y ttkbootstrap 2.0 (legado).
+trigger: always_on
 ---
 
-# UI Guidelines for ExcelSync Ultra
+# UI Guidelines - ExcelSync Ultra
 
-Cuando se solicite crear o agregar un nuevo módulo, herramienta o componente a este proyecto, seguir este principio de diseño principal:
+## Principio de Integracion
 
-**Integración sobre Fragmentación:**
+- Cada nuevo modulo o herramienta DEBE integrarse en la navegacion principal.
+- Patron obligatorio: `views/<modulo>_view.py` para la UI y `<modulo>_logic.py` para la logica.
+- No crear ventanas popup o flujos separados salvo necesidad justificada.
 
-- **Regla Primaria**: Cada nuevo módulo/ herramienta DEBE estar integrada de forma nativa en la navegación principal de la aplicación.
-- **Implementación**: El nuevo módulo debe seguir el patrón establecido: `*_ui.py` y `*_logic.py` separados.
-- **Excepción**: NO crear ventanas popup o flujos UI separados a menos que sea absolutamente necesario (ej: procesos complejos de migración, logs extensos).
+## Stack
 
-## Sistema de Diseño ttkbootstrap
+- **Activo**: Flet 1.1.4 (`main_flet.py`, `ui_theme_flet.py`, `views/*_view.py`).
+- **Legado**: ttkbootstrap 2.0 (`main.py`, `*_ui.py`). No modificar salvo pedido explicito.
 
-- **Estilo Base**: `flatly` o `darkly` (tema bootstrap 5.3)
-- **Colores por Módulo** (deben mantenerse visualmente):
-  - Sync: `primary` (#3498db) → usa `bootstyle="primary"`
-  - Unlock: `warning` (#e67e22) → usa `bootstyle="warning"`
-  - Clean: `success` (#2ecc71) → usa `bootstyle="success"`
-  - Repair: `danger` (#e74c3c) → usa `bootstyle="danger"`
-  - Audit: `secondary` (#9b59b6) → usa `bootstyle="secondary"`
+## Reglas Flet 1.1.4
 
-## Estructura de Componentes
+- Iconos: `ft.icons.Icons.SYNC` (no `ft.icons.SYNC`).
+- Botones: `ft.FilledButton("Texto", ...)`; `text=` no es valido.
+- Bordes: `ft.Border.all(...)`; padding: `ft.Padding.symmetric(...)`.
+- Colores: `ft.Colors.*`; no usar `SURFACE_VARIANT` ni `OUTLINE_VARIANT`.
+- `FilePicker` es un **Service**: crear `file_picker = ft.FilePicker()` al inicio de la
+  vista; nunca `page.overlay.append(file_picker)`.
+- NavigationRail: `selected_label_text_style` (no `selected_label_style`).
 
-Cada módulo bajo `src/components/<module>/` debe seguir esta estructura:
-- `<module>_ui.py` — Frame principal con widgets ttkbootstrap
-- `<module>_logic.py` — Lógica de negocio independiente de UI
-- `types.py` — Tipos de datos estrictos (si aplica)
+## Paleta por modulo
+
+| Modulo | Color | Uso |
+|---|---|---|
+| Sync | `#3498db` | titulo, botones y acentos |
+| Unlock | `#e67e22` | titulo, botones y acentos |
+| Clean | `#2ecc71` | titulo, botones y acentos |
+| Repair | `#e74c3c` | titulo, botones y acentos |
+| Audit | `#9b59b6` | titulo, botones y acentos |
+
+## Temas
+
+- Oscuro: rail `#2a2a2a`, header `#333333`, texto `#eeeeee`.
+- Claro: rail `#f0f0f0`, header `#ffffff`, texto `#222222`.
+- El cambio de tema debe actualizar sidebar, header y textos sin reiniciar la app.
+
+## Legado ttkbootstrap
+
+- `bootstyle` por modulo: `primary`, `warning`, `success`, `danger`, `secondary`.
+- `ttk.Button`, `ttk.Checkbutton` y `ttk.Radiobutton` **no** aceptan `font=`.
+- Usar `font` solo en etiquetas de titulo/subtitulo.
+
+## Checklist visual
+
+- Sidebar muestra los 5 modulos.
+- Texto legible en ambos temas.
+- Acento del modulo visible.
+- Sin emojis decorativos.

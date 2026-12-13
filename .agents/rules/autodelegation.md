@@ -1,96 +1,85 @@
 ---
 name: autodelegation
-description: Regla de autodelegación inteligente a subagentes OmniRoute según el tipo de tarea, con failover automático a otro combo si el subagente falla.
+description: Regla de autodelegacion inteligente a subagentes OmniRoute segun el tipo de tarea, con failover automatico a otro combo si el subagente falla.
 trigger: always_on
 ---
 
-# Autodelegación a Subagentes OmniRoute
+# Autodelegacion a Subagentes OmniRoute
 
 ## Regla Principal
 
-El agente **delega automáticamente** sin pedir permiso al usuario. Ante una
-tarea delegable, se elige el subagente más adecuado de la flota, se lanza y se
-continúa con trabajo no dependiente. Solo se vuelve al usuario cuando la flota
-se agota o la tarea requiere una decisión humana.
+El agente **delega automaticamente** sin pedir permiso al usuario. Ante una tarea
+delegable, elige el subagente mas adecuado de la flota, lo lanza y continua con trabajo no
+dependiente. Solo se vuelve al usuario cuando la flota se agota o la tarea requiere una
+decision humana.
 
-**Nunca** se espera en silencio: mientras el subagente trabaja, el orquestador
-avanza en lo que no dependa del resultado.
+**Nunca** se espera en silencio: mientras el subagente trabaja, el orquestador avanza en lo
+que no dependa del resultado.
 
-## Flota de Subagentes (Catálogo)
+## Flota de Subagentes
 
-Todos los subagentes son de tipo `general` salvo que se indique `explore`.
-El campo `model` fuerza el combo real; si ese ID falla, lanzar el subagente sin
-`model` (heredará el modelo de sesión) y dejar constancia en el reporte.
+Los subagentes viven en `.opencode/agents/` y ya tienen el `model` fijado. Se invocan por
+su ID, sin pasar `model` salvo que se quiera forzar otro combo.
 
-| Combo | Tipo | `model` (forzar combo) | Especialidad | Session ID actual |
-|---|---|---|---|---|
-| `ComboGratis` | general | `omniroute-lossy/ComboGratis` | Visión, gratuito, multimodal | `ses_d94a0c561ffeZv7O0MfshT2Lgt` |
-| `CodigoGratis` | general | `omniroute-lossy/CodigoGratis` | Código gratuito (groq/nvidia) | `ses_d94a0c561ffdoDDSmSAXik5oET` |
-| `ComboGF` | general | `omniroute-lossy/ComboGF` | Multi-proveedor general | `ses_d94a0c560ffdh691yGzNcG3BXW` |
-| `PruebasRapidas` | general | `omniroute-lossy/PruebasRapidas` | Testing, verificación ligera | `ses_d94a0c558ffdJLVEr03P1c9FpX` |
-| `VisionGratis` | general | `omniroute-lossy/VisionGratis` | Análisis visual, diagramas | `ses_d94a0c556ffdodHZ38rd5z3dK0` |
-| `auto` | general | `omniroute/auto` | Auto-selección de modelo | `ses_d94a0c54fffekqn4EoSa3TOfQe` |
-| `auto/best-coding` | general | `omniroute/auto/best-coding` | Código complejo, refactor | `ses_d94a0c54effeEstS6htCZ4WjKO` |
-| `auto/best-fast` | general | `omniroute/auto/best-fast` | Baja latencia | `ses_d94a0c54dffeakYpTpPmA1xHHL` |
-| `auto/best-free` | general | `omniroute/auto/best-free` | Gratuito | `ses_d94a0c54cffeQw0Oo00gVKxMQ0` |
-| `auto/chat` | general | `omniroute/auto/chat` | Conversacional | `ses_d94a0c54bffeTgctadaHg4CioE` |
-| `auto/coding` | general | `omniroute/auto/coding` | Programación general | `ses_d94a0c54affeSzivBQ0PqNbJy9` |
-| `auto/coding:free` | general | `omniroute/auto/coding` + nota free | Código sin costo | `ses_d94a0c548ffegPF5gHNKUhgmML` |
-| `auto/coding:reliable` | general | `omniroute/auto/coding` + nota reliable | Código confiable | `ses_d94a0c538ffe5vVQ4y1ulWbzg6` |
-| `auto/thrifty` | general | `omniroute/auto/thrifty` | Económico, eficiente | `ses_d94a0c537ffeLScToIbAx3lXJS` |
+| Subagente | `model` fijado | Especialidad |
+|---|---|---|
+| `combo-gratis` | `omniroute-lossy/ComboGratis` | Vision, general, multimodal, gratuito |
+| `codigo-gratis` | `omniroute-lossy/CodigoGratis` | Codigo gratuito (nvidia/groq/openrouter) |
+| `codigo-complejo` | `omniroute/auto/best-coding` | Codigo complejo, arquitectura, refactor |
+| `pruebas-rapidas` | `omniroute-lossy/PruebasRapidas` | Testing, verificacion ligera, smoke tests |
+| `vision-gratis` | `omniroute-lossy/VisionGratis` | Analisis visual, capturas, diagramas |
+| `revisor-calidad` | `omniroute/auto/coding:reliable` | Auditoria post-cambio read-only |
+| `explore` (built-in) | hereda el modelo de sesion | Busqueda masiva de archivos/patrones |
 
-**Nota sobre Session IDs:** los IDs de la tabla solo son válidos en la sesión
-actual. Al iniciar una sesión nueva, los subagentes se recrean bajo demanda
-(ver "Procedimiento de Lanzamiento") y la tabla se ignora.
+`ComboGF` ya no existe en la instancia actual; no usarlo en cadenas de failover.
 
-## Matriz de Decisión (Tarea -> Primer candidato)
+## Matriz de Decision (Tarea -> Primer candidato)
 
 | Tipo de tarea | Delegar a | Cadena de failover |
 |---|---|---|
-| Búsqueda masiva (>10 archivos, patrones complejos) | `explore` (very thorough) | `ComboGF` -> `auto/best-coding` |
-| Código complejo / arquitectura / refactor grande | `auto/best-coding` | `CodigoGratis` -> `ComboGF` -> `auto/coding` |
-| Debugging de errores concretos | `auto/coding:reliable` | `CodigoGratis` -> `auto/coding` |
-| Visión, capturas de pantalla, diagramas, UI visual | `VisionGratis` | `ComboGratis` |
-| Pruebas, testing, validación rápida | `PruebasRapidas` | `auto/best-fast` -> `auto/thrifty` |
-| Migración masiva o tarea larga (>5 min) | `auto/coding` | `ComboGF` -> `CodigoGratis` |
-| Pregunta conceptual / chat | **No delegar** (respuesta directa) | — |
-| Tarea económica / ligera | `auto/thrifty` | `auto/best-free` -> `CodigoGratis` |
+| Busqueda masiva (>10 archivos, patrones complejos) | `explore` (very thorough) | `codigo-gratis` -> `combo-gratis` |
+| Codigo complejo / arquitectura / refactor grande | `codigo-complejo` | `codigo-gratis` -> `pruebas-rapidas` -> `combo-gratis` |
+| Debugging de errores concretos | `codigo-complejo` | `codigo-gratis` -> `pruebas-rapidas` |
+| Vision, capturas, diagramas, UI visual | `vision-gratis` | `combo-gratis` |
+| Pruebas, testing, validacion rapida | `pruebas-rapidas` | `combo-gratis` -> `codigo-gratis` |
+| Migracion masiva o tarea larga (>5 min) | `codigo-complejo` | `codigo-gratis` -> `combo-gratis` |
+| Auditoria post-cambio (solo lectura) | `revisor-calidad` | `pruebas-rapidas` |
+| Pregunta conceptual / chat | **No delegar** (respuesta directa) | - |
+| Tarea economica / ligera | `pruebas-rapidas` | `combo-gratis` -> `codigo-gratis` |
 
 ## Procedimiento de Lanzamiento
 
-1. Clasificar la tarea con la matriz de decisión.
-2. Si existe Session ID vigente para el combo elegido, reenviar la tarea con
-   `subagent({ agent, sessionID, description, prompt })`.
-3. Si no existe, crear el subagente:
-   `subagent({ agent: "general", description: "<combo> - <tarea>", prompt: "<contexto del combo + instrucción>", model: "<model del catálogo>" })`.
-4. Si el `model` falla (ID desconocido, combo no disponible), reintentar una vez
-   **sin** `model` y registrar la incidencia.
+1. Clasificar la tarea con la matriz de decision.
+2. Verificar el pre-flight de `task-verification.md` (git, alcance, baseline).
+3. Crear el subagente:
+   `subagent({ agent: "<id>", description: "<id> - <tarea>", prompt: "<contexto + criterios de exito>" })`.
+4. Incluir en el prompt: objetivo, archivos permitidos, archivos protegidos, criterios de
+   exito y formato de reporte.
 5. Continuar con trabajo no dependiente mientras el subagente corre.
+6. Al recibir el resultado, aplicar el post-flight antes de commitear.
 
-## Failover Automático (Re-delegación)
+## Failover Automatico (Re-delegacion)
 
 Se considera que un subagente **tuvo problemas con la tarea** cuando:
 
-- Reporta error, timeout, límite de tasa agotado o falta de capacidad.
-- Devuelve un resultado vacío, inválido o que no cumple los criterios de éxito.
-- Indica explícitamente que no puede completarla.
+- Reporta error, timeout, limite de tasa agotado o falta de capacidad.
+- Devuelve un resultado vacio, invalido o que no cumple los criterios de exito.
+- Indica explicitamente que no puede completarla.
 
 Ante cualquiera de esos casos:
 
-1. **No insistir** con el mismo subagente ni repetir el prompt idéntico.
-2. Avanzar al **siguiente combo** de la cadena de failover según el tipo de tarea.
-3. Entregar al nuevo subagente el contexto acumulado: objetivo, archivos
-   tocados, error exacto y enfoques ya descartados.
-4. Registrar en el reporte: combo que falló, motivo, combo de reemplazo.
-5. Máximo **3 re-delegaciones** por tarea. Al agotarlas, aplicar
-   `.agents/rules/infinite-loop-prevention.md` y escalar al usuario con el
-   contexto completo en lugar de seguir iterando.
+1. **No insistir** con el mismo subagente ni repetir el prompt identico.
+2. Avanzar al **siguiente combo** de la cadena de failover segun el tipo de tarea.
+3. Entregar al nuevo subagente el contexto acumulado: objetivo, archivos tocados, error
+   exacto y enfoques ya descartados.
+4. Registrar en el reporte: combo que fallo, motivo y combo de reemplazo.
+5. Maximo **3 re-delegaciones** por tarea. Al agotarlas, aplicar
+   `infinite-loop-prevention.md` y escalar al usuario con el contexto completo.
 
-## Integración con Otras Reglas
+## Integracion con Otras Reglas
 
-- **Commits**: si el subagente modificó archivos, aplicar
-  `.agents/rules/git-workflow.md` (commit por cambio verificado).
-- **Bucles**: el failover se detiene a los 3 intentos; la regla de 10 intentos
-  por problema sigue vigente en `infinite-loop-prevention.md`.
-- **Calidad**: cambios en código Python pasan por
-  `post-change-quality-audit.md` y `python -m pytest tests/` antes de commitear.
+- **Commits**: si el subagente modifico archivos, aplicar `git-workflow.md`.
+- **Bucles**: el failover se detiene a los 3 intentos; la regla de 10 intentos por problema
+  sigue vigente en `infinite-loop-prevention.md`.
+- **Calidad**: todo cambio pasa por `task-verification.md` y
+  `post-change-quality-audit.md` antes de commitear.

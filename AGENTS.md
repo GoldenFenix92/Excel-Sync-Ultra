@@ -1,72 +1,113 @@
 # AGENTS.md - ExcelSync Ultra v3.0
 
 ## Protocolo de Operacion (Orquestador)
-- **Investigacion**: Priorizar fuentes ejecutables (config, scripts) sobre prosa.
-- **Flujo de Trabajo**: `Analisis -> Planificacion (TODO) -> Implementacion -> Verificacion`.
-- **Cambios**: Prohibido modificar datos originales; generar siempre archivos de salida.
-- **Verificacion**: Validar cambios mediante la UI y `generador_test.py`.
-- **Comunicacion**: Respuestas concisas, directas y sin preambulos innecesarios.
-- **Git**: Commitear cada cambio verificado. Hacer `push` automático al acumular
-  **5 commits locales**; con menos de 5, **nunca** hacer `push` sin autorización
-  explícita del usuario (ver `.agents/rules/git-workflow.md`).
-- **Bucles**: Tras **10 intentos fallidos** sobre el mismo problema, detenerse y
-  cambiar de modelo entregando el contexto acumulado (ver
-  `.agents/rules/infinite-loop-prevention.md`).
-- **Autodelegación**: Delegar automáticamente al subagente OmniRoute adecuado
-  según el tipo de tarea, **sin pedir permiso al usuario**. Si ese subagente
-  falla, re-delegar al siguiente combo de la cadena de failover para optimizar
-  el tiempo (ver `.agents/rules/autodelegation.md`).
+- **Investigacion**: priorizar fuentes ejecutables (config, scripts, tests) sobre prosa.
+- **Flujo**: `Analisis -> Pre-Flight -> Planificacion (TODO) -> Implementacion -> Post-Flight -> Commit`.
+- **Puertas obligatorias**: ninguna tarea inicia sin pre-flight ni termina sin post-flight
+  (`.agents/rules/task-verification.md`).
+- **Cambios**: prohibido modificar datos originales; generar siempre archivos de salida nuevos.
+- **Comunicacion**: respuestas concisas, directas, en espanol y sin preambulos.
+- **Git**: commit por cambio verificado. `push` automatico solo al acumular **5 commits
+  locales**; con menos, prohibido sin autorizacion explicita del usuario
+  (`.agents/rules/git-workflow.md`).
+- **Bucles**: tras **10 intentos fallidos** sobre el mismo problema, detenerse y cambiar de
+  modelo entregando el contexto acumulado (`.agents/rules/infinite-loop-prevention.md`).
+- **Autodelegacion**: delegar automaticamente al subagente OmniRoute adecuado, **sin pedir
+  permiso**. Si falla, re-delegar al siguiente combo de la cadena de failover
+  (`.agents/rules/autodelegation.md`).
+
+## Puertas de Verificacion por Tarea
+
+### Pre-Flight (antes de tocar nada)
+1. Leer `AGENTS.md` y las reglas de `.agents/rules/`.
+2. `git status --short`, `git log --oneline -5` y
+   `git rev-list --count origin/main..HEAD`; anotar commits locales pendientes.
+3. Confirmar que los archivos a modificar son editables (ver seccion siguiente).
+4. Clasificar la tarea y elegir combo/subagente con la matriz de autodelegacion.
+5. Escribir un TODO con criterios de exito verificables.
+6. Baseline: `python -m pytest tests/ -q` y anotar el resultado inicial.
+
+### Post-Flight (antes de commitear y reportar)
+1. `git diff --stat` y `git diff` limitados al alcance aprobado; cero cambios colaterales.
+2. `python -m pytest tests/ -q` -> **0 errores y 0 fallos**.
+3. `python -m compileall -q <archivos>` o smoke import de lo modificado.
+4. Si el cambio es visual o de arranque: `python main_flet.py` inicia sin traceback y se
+   confirma la revision visual.
+5. Sin emojis decorativos, imports/variables sin usar, secretos ni rutas absolutas personales.
+6. Verificar que solo se generaron archivos de salida nuevos (datos originales intactos).
+7. Commit convencional en espanol; `push` solo si se alcanzo el umbral de 5 commits.
+8. Reporte final: combo/subagente usado, failover aplicado, tests, archivos, hash del commit
+   y riesgo residual.
+
+Cualquier fallo en los pasos 1-8 bloquea el commit y obliga a corregir o re-delegar con el
+contexto acumulado. Detalle completo: `.agents/rules/task-verification.md`.
+
+## Delegacion a Subagentes OmniRoute
+| Tipo de tarea | Subagente (`.opencode/agents/`) | Modelo forzado |
+|---|---|---|
+| Vision, capturas, diagramas, UI visual | `vision-gratis` | `omniroute-lossy/VisionGratis` |
+| Codigo complejo, arquitectura, refactor | `codigo-complejo` | `omniroute/auto/best-coding` |
+| Codigo gratuito, parches acotados | `codigo-gratis` | `omniroute-lossy/CodigoGratis` |
+| Pruebas, validacion rapida, smoke tests | `pruebas-rapidas` | `omniroute-lossy/PruebasRapidas` |
+| Trabajo general gratuito / multimodal | `combo-gratis` | `omniroute-lossy/ComboGratis` |
+| Auditoria post-cambio read-only | `revisor-calidad` | `omniroute/auto/coding:reliable` |
+| Busqueda masiva (>10 archivos) | `explore` (built-in) | hereda |
+
+Cadenas de failover y reglas: `.agents/rules/autodelegation.md`.
+Catalogo de combos y modelos: `.agents/rules/omniroute-combos.md`.
 
 ## Core Architecture
-- **Type**: Desktop Application (Python + `ttkbootstrap`).
-- **Pattern**: Modular UI/Logic split. Each feature has a `*_ui.py` (interface) and a `*_logic.py` (business logic).
-- **Entrypoint**: `main.py` (central hub).
-- **Modules**:
-    - `sync`: Data synchronization/normalization (`sync_ui.py`, `sync_logic.py`).
-    - `unlock`: XML-based sheet/workbook protection removal (`unlock_ui.py`, `unlock_logic.py`).
-    - `clean`: File weight optimization/ghost range removal (`clean_ui.py`, `clean_logic.py`).
-    - `repair`: Forensic data extraction from corrupt `.xlsx` (`repair_ui.py`, `repair_logic.py`).
-    - `audit`: Formula error and broken link detection (`audit_ui.py`, `audit_logic.py`).
+- **Tipo**: aplicacion de escritorio Python. UI nueva en **Flet 1.1.4**; UI legado en
+  `ttkbootstrap 2.0`.
+- **Entrypoint activo**: `main_flet.py` (NavigationRail con 5 modulos, toggle claro/oscuro).
+- **Entrypoint legacy**: `main.py` (ttkbootstrap).
+- **Patron**: UI/logica separadas. La logica de negocio (`*_logic.py`) es intocable.
+- **Vistas Flet**: `views/<modulo>_view.py` (`crear_<modulo>_view`).
+- **Servicios**: `services/<modulo>_service.py` (adaptadores; no modificar).
+- **Modulos**: `sync`, `unlock`, `clean`, `repair`, `audit`.
+
+## Archivos Editables vs Protegidos
+**Editables**
+- `main_flet.py`, `ui_theme_flet.py`, `views/*.py`
+- `.agents/**`, `.opencode/**`, `AGENTS.md`, `opencode.jsonc`, documentacion
+
+**Protegidos (solo lectura)**
+- `*_logic.py`, `main.py`, `ui_theme.py`, `services/*_service.py`
+- `styles.json`, archivos de entrada del usuario y datos originales
 
 ## Developer Commands
-- **Run App**: `python main.py`
-- **Installation**: `pip install -r requirements.txt`
-- **Test**: `python -m pytest tests/`
-- **Build**: `pyinstaller "ExcelSync Ultra.spec"`
+- Ejecutar UI Flet: `python main_flet.py`
+- Ejecutar UI legacy: `python main.py`
+- Tests: `python -m pytest tests/ -q`
+- Build: `pyinstaller "ExcelSync Ultra.spec"`
+- Datos de prueba: `python generador_test.py`
 
-## Key Conventions
-- **File Safety**: The system always generates a new file for output to avoid altering original user data.
-- **UI Style**: Uses `ttkbootstrap` with theme `darkly` and module-specific bootstyles:
-    - Sync: `primary` (#3498db) | Unlock: `warning` (#e67e22) | Clean: `success` (#2ecc71) | Repair: `danger` (#e74c3c) | Audit: `secondary` (#9b59b6).
-- **Color Palette** (defined in `styles.json`):
-    ```json
-    {
-      "sync": "#3498db",
-      "unlock": "#e67e22", 
-      "clean": "#2ecc71",
-      "repair": "#e74c3c",
-      "audit": "#9b59b6"
-    }
-    ```
-- **Builds**: Uses PyInstaller (`ExcelSync Ultra.spec`). Binaries are located in `dist/`.
+## Convenciones UI (Flet 1.1.4)
+- Iconos: `ft.icons.Icons.<NOMBRE>` (no `ft.icons.<NOMBRE>`).
+- Botones: `ft.FilledButton("Texto", ...)`; `text=` no es valido.
+- Bordes: `ft.Border.all(...)`; padding: `ft.Padding.symmetric(...)`.
+- Colores: `ft.Colors.*`; no usar `SURFACE_VARIANT` ni `OUTLINE_VARIANT`.
+- `FilePicker` es un **Service**: `file_picker = ft.FilePicker()` al inicio de la vista.
+  Nunca `page.overlay.append(file_picker)`.
+- NavigationRail: `selected_label_text_style` (no `selected_label_style`).
+- Colores por modulo: sync `#3498db`, unlock `#e67e22`, clean `#2ecc71`,
+  repair `#e74c3c`, audit `#9b59b6`.
+- Tema oscuro: rail `#2a2a2a`, header `#333333`, texto `#eeeeee`.
+  Tema claro: rail `#f0f0f0`, header `#ffffff`, texto `#222222`.
+- Legado ttkbootstrap: usar `bootstyle` por modulo; `ttk.Button` no acepta `font=`.
 
-## Migracion ttkbootstrap
-- **Ver**: `.agents/rules/` para reglas obligatorias de calidad post-cambio.
-- **Skills**: `.agents/skills/frontend-design/` y `brand-guidelines/` para migracion de UI.
-- **Reglas de widgets**:
-    - `ttk.Label` y `scrolledtext.ScrolledText` aceptan `font=(...)`.
-    - `ttk.Button`, `ttk.Checkbutton` y `ttk.Radiobutton` **NO** aceptan `font=`
-      (`TclError: unknown option "-font"`). Para tamaños de fuente usar
-      `ttk.Style().configure(...)` o dejar que `bootstyle` controle el estilo.
-    - Usar `font` solo en etiquetas de titulo/subtitulo.
-- **Recursos empaquetados**: `styles.json` y `logo.ico` se incluyen via
-  `datas` en `ExcelSync Ultra.spec`; `main.py` los resuelve con
-  `resource_path()` (compatible con `_MEIPASS`).
-- **Salida del build**: `dist/ExcelSync Ultra/ExcelSync Ultra.exe` (onedir).
+## Skills (OpenCode)
+Descubiertos desde `.opencode/skills/<id>/SKILL.md`:
+- `frontend-design` - UI Flet/ttkbootstrap.
+- `brand-guidelines` - identidad visual y paleta.
+- `pdf` - extraccion, union, division, OCR de PDFs.
+- `webapp-testing` - pruebas E2E con Playwright.
+- `web-artifacts-builder` - artefactos web React/Tailwind/shadcn.
 
-## Verification
-- Ejecutar `python -m pytest tests/` antes de cada commit (suite automatizada).
-- `tests/test_logic_modules.py` valida los módulos de lógica con archivos temporales.
-- `tests/test_logic_contracts.py` valida que las UI solo llamen funciones de lógica existentes.
-- Use `generador_test.py` para crear datos de prueba manuales.
-- Verificación manual de la UI requerida para cambios visuales.
+## OmniRoute
+- Proxy local: `http://localhost:20128/v1`; provider `@opencode/ai/providers/openai-compatible`.
+- Combos reales: `ComboGratis`, `CodigoGratis`, `PruebasRapidas`, `VisionGratis`.
+- Forzar combo: `omniroute-lossy/<combo>`; auto-seleccion: `omniroute/auto/*`.
+- Pool actual: `nvidia`, `groq`, `openrouter` (modelos `:free`).
+- El flag `--combo` del CLI envia un parametro que NVIDIA rechaza; usar `-m <combo>`.
+- Catalogo detallado y modelos: `.agents/rules/omniroute-combos.md`.

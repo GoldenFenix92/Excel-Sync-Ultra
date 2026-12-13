@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    ".agents/rules/*.md"
+  ],
+  "permissions": [
+    { "action": "edit", "resource": "*_logic.py", "effect": "deny" },
+    { "action": "edit", "resource": "*main.py", "effect": "deny" },
+    { "action": "edit", "resource": "*ui_theme.py", "effect": "deny" },
+    { "action": "edit", "resource": "*services/*_service.py", "effect": "deny" },
+    { "action": "edit", "resource": "*styles.json", "effect": "deny" }
+  ]
+}

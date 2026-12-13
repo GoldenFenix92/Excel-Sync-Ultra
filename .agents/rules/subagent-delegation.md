@@ -1,28 +1,44 @@
 ---
 name: subagent-delegation
-description: Rules for delegating complex, long-running, or specialized tasks to subagents.
+description: Criterios para decidir cuando delegar a un subagente, que agente usar y como verificar su resultado antes de integrarlo.
 trigger: always_on
 ---
 
-# Delegación a Subagentes
+# Delegacion a Subagentes
 
-## Cuándo delegar
+## Cuando delegar
 
-| Tipo de Tarea | Usar Subagente | Comentario |
+| Tipo de tarea | Subagente | Comentario |
 |---|---|---|
-| **Búsqueda extrema** (más de 10 archivos, patrones complejos) | `explore` | Con `thoroughness: "medium"` o `"very thorough"` |
-| **Tareas largas** (>5 minutos estimados) | `general` | Ej: migración masiva de código, refactorización completa |
-| **Especialización** (PDF, Web, Testing) | Skill específico | Ver skills.sh para los disponibles |
+| Busqueda extrema (>10 archivos, patrones complejos) | `explore` | `thoroughness: "medium"` o `"very thorough"` |
+| Codigo complejo / refactor / migracion | `codigo-complejo` | Cadena: `codigo-gratis` -> `pruebas-rapidas` |
+| Codigo acotado sin costo | `codigo-gratis` | Cadena: `pruebas-rapidas` -> `combo-gratis` |
+| Vision / capturas / diagramas | `vision-gratis` | Cadena: `combo-gratis` |
+| Pruebas / validacion rapida | `pruebas-rapidas` | Cadena: `combo-gratis` -> `codigo-gratis` |
+| Auditoria post-cambio | `revisor-calidad` | Solo lectura; no edita archivos |
+| Tarea larga (>5 min estimados) | `codigo-complejo` | No bloquear: seguir con trabajo no dependiente |
 
-## Cuándo NO delegar
+## Cuando NO delegar
 
-- Modificaciones menores de 1-3 archivos
-- Debugs rápidos
-- Consultas directas
-- Tareas que involucren datos sensibles del usuario
+- Modificaciones menores de 1-3 archivos.
+- Debugs rapidos o consultas directas.
+- Tareas que involucren datos sensibles del usuario.
+- Preguntas conceptuales o conversacion (respuesta directa del orquestador).
 
-## Protocolo de Delección
+## Protocolo de Delegacion
 
-1. **Especificar claramente** el objetivo y los criterios de éxito.
-2. **Incluir el modelo recomendado** (si es necesario).
-3. **Establecer dependencias**: si la tarea subagente es crítica, esperar resultado antes de continuar.
+1. **Objetivo claro**: describir el resultado esperado y los criterios de exito.
+2. **Alcance**: listar archivos editables y recordar los protegidos
+   (`*_logic.py`, `main.py`, `ui_theme.py`, `services/*_service.py`).
+3. **Contexto**: errores exactos, comandos ya ejecutados y enfoques descartados.
+4. **Verificacion**: exigir tests y reporte; el orquestador ejecuta el post-flight antes de
+   aceptar el resultado.
+5. **Dependencias**: si el resultado es critico, esperar antes de continuar; si no, avanzar
+   en paralelo con trabajo no dependiente.
+
+## Formato de Reporte Esperado
+
+- Resumen de lo hecho y archivos tocados.
+- Comandos ejecutados y resultado de tests.
+- Riesgos, pendientes y cualquier desviacion del alcance.
+- Si fallo: causa exacta y contexto para el siguiente combo del failover.

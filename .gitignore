@@ -27,3 +27,5 @@ PRUEBA_*.xlsx
 *_RESCATADO*.xlsx
 *_CONVERTIDO.xlsx
 temp_*.xlsx
+# --- Preferencias locales de la app (generadas en runtime) ---
+preferences.json

@@ -1,30 +1,33 @@
-# Auditoría Obligatoria y Exclusiva de Versionado (SemVer)
+# Auditoria Obligatoria y Exclusiva de Versionado (SemVer)
 
-Después de **cualquier cambio** funcional, arquitectónico, corrección de errores o antes de compilar/publicar un release, es **obligatorio** ejecutar esta auditoría de versionado para garantizar que la versión del proyecto sea siempre coherente y nunca vuelvan a ocurrir desfases, bucles de actualización o numeraciones arbitrarias.
+Despues de **cualquier cambio** funcional, arquitectonico, correccion de errores o antes de
+compilar/publicar un release, es **obligatorio** ejecutar esta auditoria para garantizar que
+la version del proyecto sea coherente y no vuelvan a ocurrir desfases.
 
-## 1. Fuente Única de Verdad (`package.json` version)
+## 1. Fuente Unica de Verdad (`package.json` version)
 
-- El campo `version` en `package.json` en la raíz del repositorio es la **única fuente de verdad** para la versión de la aplicación.
-- Debe cumplir estrictamente con SemVer canónico:
-  - Estable: `MAJOR.MINOR.PATCH` (ejemplo: `3.0.0`, `3.1.3`)
-  - Pre-release: `MAJOR.MINOR.PATCH-(alpha|beta|rc)[.N]` (ejemplo: `3.0.0-beta`, `3.0.0-beta.2`, `3.1.0-rc.1`)
-- **Prohibido** hardcodear versiones en componentes, utilidades o scripts de build. Todos deben leer la versión exclusivamente a través de `package.json`.
+- El campo `version` en `package.json` en la raiz del repositorio es la **unica fuente de
+  verdad** para la version de la aplicacion.
+- Debe cumplir estrictamente con SemVer canonico:
+  - Estable: `MAJOR.MINOR.PATCH` (ejemplo: `3.0.0`, `3.1.3`).
+  - Pre-release: `MAJOR.MINOR.PATCH-(alpha|beta|rc)[.N]` (ejemplo: `3.0.0-beta.2`).
+- **Prohibido** hardcodear versiones en componentes, utilidades o scripts de build. Todos
+  deben leer la version exclusivamente a traves de `package.json`.
 
-## 2. Reglas de Incremento de Versión por Tipo de Cambio
+## 2. Reglas de Incremento por Tipo de Cambio
 
-Antes de cerrar un cambio o preparar un release, evalúa el alcance de los cambios desde el último tag/release:
-
-| Tipo de cambio | Qué incrementar | Ejemplo |
+| Tipo de cambio | Que incrementar | Ejemplo |
 |---|---|---|
-| **Arquitectónico / de UI** | MAJOR | 3.0.0 → 4.0.0 (migración a ttkbootstrap) |
-| **Funcionalidad nueva** | MINOR | 3.0.0 → 3.1.0 |
-| **Corrección de bugs** | PATCH | 3.0.0 → 3.0.1 |
+| Arquitectonico / de UI | MAJOR | 3.0.0 -> 4.0.0 (migracion a Flet) |
+| Funcionalidad nueva | MINOR | 3.0.0 -> 3.1.0 |
+| Correccion de bugs | PATCH | 3.0.0 -> 3.0.1 |
 
 ## 3. Checklist Final de Versionado
 
-1. Confirmar que `package.json` contiene una cadena SemVer válida y coherente con el alcance de los cambios.
-2. Ejecutar `python -m pytest tests/` y `pyinstaller ExcelSync Ultra.spec` y confirmar **0 errores y 0 fallos**.
+1. Confirmar que `package.json` contiene una cadena SemVer valida y coherente con el alcance.
+2. Ejecutar `python -m pytest tests/ -q` y confirmar **0 errores y 0 fallos**.
 3. Si se prepara un release:
-   - Verificar que el tag de Git coincida exactamente con `v<version>` (ejemplo: `v3.0.0`).
-   - Confirmar que el build de producción se genere correctamente.
-4. Si cualquier punto falla o hay desfase entre `package.json`, el build o el tag de Git, corregir inmediatamente antes de continuar.
+   - Verificar que el tag de Git coincida exactamente con `v<version>`.
+   - Confirmar que `pyinstaller "ExcelSync Ultra.spec"` genere el build de produccion.
+4. Si cualquier punto falla o hay desfase entre `package.json`, el build o el tag de Git,
+   corregir inmediatamente antes de continuar.
