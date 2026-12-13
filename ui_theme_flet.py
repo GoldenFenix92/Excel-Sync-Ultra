@@ -170,6 +170,7 @@ class EstadoUI:
         self.page = page
         self.mensaje: str = ""
         self.tipo: str = "info"  # info | exito | advertencia | error
+        self._banner_activo: Optional[ft.Banner] = None
 
     def mostrar_mensaje(
         self,
@@ -210,6 +211,170 @@ class EstadoUI:
         except Exception:
             # No romper la app si el toast falla por cualquier motivo.
             LOG.warning("No se pudo mostrar el toast: %s", mensaje)
+
+    # ------------------------------------------------------------------
+    # SnackBar / AlertDialog / Banner (integracion definitiva de alertas UI)
+    # ------------------------------------------------------------------
+
+    def mostrar_dialogo_info(
+        self,
+        titulo: str,
+        mensaje: str,
+        texto_boton: str = "Aceptar",
+    ) -> None:
+        """Muestra un AlertDialog informativo con un solo boton de cierre.
+
+        Construido exactamente como valida test_alertas_ui.py:
+        title, content=ft.Text, un TextButton que cierra con
+        dlg.open = False; page.update(), open=True y page.show_dialog(dlg).
+        """
+        try:
+            dlg = ft.AlertDialog(
+                title=ft.Text(titulo),
+                content=ft.Text(mensaje),
+                actions=[
+                    ft.TextButton(
+                        texto_boton,
+                        on_click=lambda _: self._cerrar_dialogo(dlg),
+                    ),
+                ],
+                open=True,
+            )
+            self.page.show_dialog(dlg)
+        except Exception as error:
+            LOG.warning("No se pudo mostrar el dialogo informativo: %s", error)
+
+    def mostrar_dialogo_confirmacion(
+        self,
+        titulo: str,
+        mensaje: str,
+        al_confirmar=None,
+        texto_confirmar: str = "Aceptar",
+        texto_cancelar: str = "Cancelar",
+    ) -> None:
+        """Muestra un AlertDialog de confirmacion con Cancelar y Aceptar.
+
+        Cancelar solo cierra; Acepta cierra y ejecuta al_confirmar si se paso.
+        open=True y page.show_dialog(dlg).
+        """
+        try:
+
+            def aceptar(_):
+                self._cerrar_dialogo(dlg)
+                if al_confirmar:
+                    try:
+                        al_confirmar()
+                    except Exception as ex:
+                        LOG.warning("Callback al_confirmar fallo: %s", ex)
+
+            def cancelar(_):
+                self._cerrar_dialogo(dlg)
+
+            dlg = ft.AlertDialog(
+                title=ft.Text(titulo),
+                content=ft.Text(mensaje),
+                actions=[
+                    ft.TextButton(texto_cancelar, on_click=cancelar),
+                    ft.TextButton(texto_confirmar, on_click=aceptar),
+                ],
+                open=True,
+            )
+            self.page.show_dialog(dlg)
+        except Exception as error:
+            LOG.warning("No se pudo mostrar el dialogo de confirmacion: %s", error)
+
+    def mostrar_banner(
+        self,
+        mensaje: str,
+        accion_principal=None,
+        texto_principal: str = "Entendido",
+        texto_secundario=None,
+        funcion_secundaria=None,
+        bgcolor=ft.Colors.AMBER_100,
+    ) -> ft.Banner:
+        """Muestra un Banner persistente bajo y legible, exacto al tester.
+
+        - leading=ft.Icon(ft.icons.Icons.WARNING, color=ft.Colors.AMBER)
+        - content=ft.Row([ft.Text(mensaje, color=ft.Colors.BLACK)],
+          alignment=ft.MainAxisAlignment.START)  # izquierda
+        - content_padding=ft.Padding.symmetric(vertical=4, horizontal=16)
+        - actions=[ft.Row([TextButton style=ft.ButtonStyle(color=ft.Colors.BLACK)],
+          alignment=ft.MainAxisAlignment.END)]  # derecha
+        - open=True, page.show_dialog(banner)
+        Devuelve el Banner creado para poder ocultarlo luego.
+        """
+        try:
+
+            def _cerrar_banner():
+                self.ocultar_banner()
+
+            def _accion_principal(_):
+                self.ocultar_banner()
+                if accion_principal:
+                    try:
+                        accion_principal()
+                    except Exception as ex:
+                        LOG.warning("accion_principal fallo: %s", ex)
+
+            botones = [ft.TextButton(texto_principal, style=ft.ButtonStyle(color=ft.Colors.BLACK), on_click=_accion_principal)]
+
+            if texto_secundario and funcion_secundaria:
+                botones.append(
+                    ft.TextButton(
+                        texto_secundario,
+                        style=ft.ButtonStyle(color=ft.Colors.BLACK),
+                        on_click=lambda _: self._ejecutar_secundario(funcion_secundaria),
+                    )
+                )
+
+            banner = ft.Banner(
+                bgcolor=bgcolor,
+                leading=ft.Icon(ft.icons.Icons.WARNING, color=ft.Colors.AMBER),
+                content=ft.Row(
+                    [ft.Text(mensaje, color=ft.Colors.BLACK)],
+                    alignment=ft.MainAxisAlignment.START,
+                ),
+                content_padding=ft.Padding.symmetric(vertical=4, horizontal=16),
+                actions=[
+                    ft.Row(
+                        botones,
+                        alignment=ft.MainAxisAlignment.END,
+                    ),
+                ],
+                open=True,
+            )
+            self._banner_activo = banner
+            self.page.show_dialog(banner)
+            return banner
+        except Exception as error:
+            LOG.warning("No se pudo mostrar el banner: %s", error)
+            return None
+
+    def ocultar_banner(self) -> None:
+        """Oculta el banner activo guardado en self._banner_activo, si lo hay."""
+        try:
+            banner = self._banner_activo
+            if banner is not None:
+                banner.open = False
+                self.page.update()
+                self._banner_activo = None
+        except Exception as error:
+            LOG.warning("No se pudo ocultar el banner: %s", error)
+
+    def _cerrar_dialogo(self, dlg: ft.AlertDialog) -> None:
+        """Cierra un AlertDialog: dlg.open = False + page.update()."""
+        try:
+            dlg.open = False
+            self.page.update()
+        except Exception as error:
+            LOG.warning("No se pudo cerrar el dialogo: %s", error)
+
+    @staticmethod
+    def _ejecutar_secundario(funcion) -> None:
+        try:
+            funcion()
+        except Exception as ex:
+            LOG.warning("funcion_secundaria fallo: %s", ex)
 
     # ------------------------------------------------------------------
     # Persistencia de preferencias (JSON local, robusto y sincrono)

@@ -285,6 +285,54 @@ class BaseView:
         self.estado.mostrar_mensaje(mensaje, "info", duracion)
 
     # ----------------------------------------------------------------------
+    # Delegaciones de Alertas UI (SnackBar / AlertDialog / Banner) via EstadoUI
+    # ----------------------------------------------------------------------
+    def mostrar_dialogo_info(
+        self,
+        titulo: str,
+        mensaje: str,
+        texto_boton: str = "Aceptar",
+    ) -> None:
+        """Muestra un AlertDialog informativo via EstadoUI."""
+        self.estado.mostrar_dialogo_info(titulo, mensaje, texto_boton)
+
+    def mostrar_dialogo_confirmacion(
+        self,
+        titulo: str,
+        mensaje: str,
+        al_confirmar=None,
+        texto_confirmar: str = "Aceptar",
+        texto_cancelar: str = "Cancelar",
+    ) -> None:
+        """Muestra un AlertDialog de confirmacion via EstadoUI."""
+        self.estado.mostrar_dialogo_confirmacion(
+            titulo, mensaje, al_confirmar, texto_confirmar, texto_cancelar
+        )
+
+    def mostrar_banner(
+        self,
+        mensaje: str,
+        accion_principal=None,
+        texto_principal: str = "Entendido",
+        texto_secundario=None,
+        funcion_secundaria=None,
+        bgcolor=ft.Colors.AMBER_100,
+    ):
+        """Muestra un Banner persistente via EstadoUI."""
+        return self.estado.mostrar_banner(
+            mensaje,
+            accion_principal=accion_principal,
+            texto_principal=texto_principal,
+            texto_secundario=texto_secundario,
+            funcion_secundaria=funcion_secundaria,
+            bgcolor=bgcolor,
+        )
+
+    def ocultar_banner(self) -> None:
+        """Oculta el banner activo via EstadoUI."""
+        self.estado.ocultar_banner()
+
+    # ----------------------------------------------------------------------
     # Helpers de ejecución en hilo
     # ----------------------------------------------------------------------
     def ejecutar_en_hilo(self, func, *args, **kwargs):
