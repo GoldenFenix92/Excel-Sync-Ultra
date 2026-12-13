@@ -202,17 +202,19 @@ def test_imports_vistas_sin_error():
 
 
 # ---------------------------------------------------------------------------
-# Test: FilePicker creado como Service sin page.overlay.append
+# Test: FilePicker creado como Service registrado en page.overlay
 # ---------------------------------------------------------------------------
+# Nota: En Flet 1.1.4 en Windows el callback on_result del FilePicker solo
+# se dispara si el FilePicker está registrado en page.overlay. Por tanto,
+# cada vista debe registrar sus FilePickers ahí para que se guarde la ruta.
 
 
 def test_filepicker_registrado_sync():
-    """Test que sync_view crea FilePickers como Service sin page.overlay.append."""
+    """Test que sync_view registra FilePickers en page.overlay."""
     import flet as ft
     from views.sync_view import crear_sync_view
     from ui_theme_flet import EstadoUI, SYNC
 
-    # Mock page sin overlay.append (FilePicker es Service en Flet 1.1.4)
     class MockPage:
         overlay = []
         def update(self): pass
@@ -221,23 +223,23 @@ def test_filepicker_registrado_sync():
     estado = EstadoUI(SYNC)
     crear_sync_view(page, estado)
 
-    # Verificar que NO se registraron FilePickers en overlay (son Services)
+    # Verificar que SÍ se registraron FilePickers en overlay
     filepickers_en_overlay = [o for o in page.overlay if type(o).__name__ == "FilePicker"]
-    assert len(filepickers_en_overlay) == 0, (
-        f"sync_view NO debe registrar FilePickers en overlay (son Services), encontrado {len(filepickers_en_overlay)}"
+    assert len(filepickers_en_overlay) == 2, (
+        f"sync_view debe registrar 2 FilePickers en overlay, encontrado {len(filepickers_en_overlay)}"
     )
 
-    # Verificar que el código NO usa page.overlay.append
+    # Verificar que el código usa page.overlay.append para FilePickers
     import inspect
     from views import sync_view
     source = inspect.getsource(sync_view)
-    assert "page.overlay.append(file_picker" not in source, (
-        "sync_view no debe usar page.overlay.append para FilePickers"
+    assert "page.overlay.append(file_picker" in source, (
+        "sync_view debe usar page.overlay.append para FilePickers"
     )
 
 
 def test_filepicker_registrado_unlock():
-    """Test que unlock_view crea FilePickers como Service sin page.overlay.append."""
+    """Test que unlock_view registra FilePicker en page.overlay."""
     import flet as ft
     from views.unlock_view import crear_unlock_view
     from ui_theme_flet import EstadoUI, UNLOCK
@@ -250,23 +252,23 @@ def test_filepicker_registrado_unlock():
     estado = EstadoUI(UNLOCK)
     crear_unlock_view(page, estado)
 
-    # Verificar que NO se registraron FilePickers en overlay (son Services)
+    # Verificar que SÍ se registró FilePicker en overlay
     filepickers_en_overlay = [o for o in page.overlay if type(o).__name__ == "FilePicker"]
-    assert len(filepickers_en_overlay) == 0, (
-        f"unlock_view NO debe registrar FilePickers en overlay (son Services), encontrado {len(filepickers_en_overlay)}"
+    assert len(filepickers_en_overlay) == 1, (
+        f"unlock_view debe registrar 1 FilePicker en overlay, encontrado {len(filepickers_en_overlay)}"
     )
 
-    # Verificar que el código NO usa page.overlay.append
+    # Verificar que el código usa page.overlay.append para FilePicker
     import inspect
     from views import unlock_view
     source = inspect.getsource(unlock_view)
-    assert "page.overlay.append(file_picker" not in source, (
-        "unlock_view no debe usar page.overlay.append para FilePickers"
+    assert "page.overlay.append(file_picker" in source, (
+        "unlock_view debe usar page.overlay.append para FilePicker"
     )
 
 
 def test_filepicker_registrado_clean():
-    """Test que clean_view crea FilePickers como Service sin page.overlay.append."""
+    """Test que clean_view registra FilePicker en page.overlay."""
     import flet as ft
     from views.clean_view import crear_clean_view
     from ui_theme_flet import EstadoUI, CLEAN
@@ -279,23 +281,23 @@ def test_filepicker_registrado_clean():
     estado = EstadoUI(CLEAN)
     crear_clean_view(page, estado)
 
-    # Verificar que NO se registraron FilePickers en overlay (son Services)
+    # Verificar que SÍ se registró FilePicker en overlay
     filepickers_en_overlay = [o for o in page.overlay if type(o).__name__ == "FilePicker"]
-    assert len(filepickers_en_overlay) == 0, (
-        f"clean_view NO debe registrar FilePickers en overlay (son Services), encontrado {len(filepickers_en_overlay)}"
+    assert len(filepickers_en_overlay) == 1, (
+        f"clean_view debe registrar 1 FilePicker en overlay, encontrado {len(filepickers_en_overlay)}"
     )
 
-    # Verificar que el código NO usa page.overlay.append
+    # Verificar que el código usa page.overlay.append para FilePicker
     import inspect
     from views import clean_view
     source = inspect.getsource(clean_view)
-    assert "page.overlay.append(file_picker" not in source, (
-        "clean_view no debe usar page.overlay.append para FilePickers"
+    assert "page.overlay.append(file_picker" in source, (
+        "clean_view debe usar page.overlay.append para FilePicker"
     )
 
 
 def test_filepicker_registrado_repair():
-    """Test que repair_view crea FilePickers como Service sin page.overlay.append."""
+    """Test que repair_view registra FilePicker en page.overlay."""
     import flet as ft
     from views.repair_view import crear_repair_view
     from ui_theme_flet import EstadoUI, REPAIR
@@ -308,23 +310,23 @@ def test_filepicker_registrado_repair():
     estado = EstadoUI(REPAIR)
     crear_repair_view(page, estado)
 
-    # Verificar que NO se registraron FilePickers en overlay (son Services)
+    # Verificar que SÍ se registró FilePicker en overlay
     filepickers_en_overlay = [o for o in page.overlay if type(o).__name__ == "FilePicker"]
-    assert len(filepickers_en_overlay) == 0, (
-        f"repair_view NO debe registrar FilePickers en overlay (son Services), encontrado {len(filepickers_en_overlay)}"
+    assert len(filepickers_en_overlay) == 1, (
+        f"repair_view debe registrar 1 FilePicker en overlay, encontrado {len(filepickers_en_overlay)}"
     )
 
-    # Verificar que el código NO usa page.overlay.append
+    # Verificar que el código usa page.overlay.append para FilePicker
     import inspect
     from views import repair_view
     source = inspect.getsource(repair_view)
-    assert "page.overlay.append(file_picker" not in source, (
-        "repair_view no debe usar page.overlay.append para FilePickers"
+    assert "page.overlay.append(file_picker" in source, (
+        "repair_view debe usar page.overlay.append para FilePicker"
     )
 
 
 def test_filepicker_registrado_audit():
-    """Test que audit_view crea FilePickers como Service sin page.overlay.append."""
+    """Test que audit_view registra FilePicker en page.overlay."""
     import flet as ft
     from views.audit_view import crear_audit_view
     from ui_theme_flet import EstadoUI, AUDIT
@@ -337,18 +339,18 @@ def test_filepicker_registrado_audit():
     estado = EstadoUI(AUDIT)
     crear_audit_view(page, estado)
 
-    # Verificar que NO se registraron FilePickers en overlay (son Services)
+    # Verificar que SÍ se registró FilePicker en overlay
     filepickers_en_overlay = [o for o in page.overlay if type(o).__name__ == "FilePicker"]
-    assert len(filepickers_en_overlay) == 0, (
-        f"audit_view NO debe registrar FilePickers en overlay (son Services), encontrado {len(filepickers_en_overlay)}"
+    assert len(filepickers_en_overlay) == 1, (
+        f"audit_view debe registrar 1 FilePicker en overlay, encontrado {len(filepickers_en_overlay)}"
     )
 
-    # Verificar que el código NO usa page.overlay.append
+    # Verificar que el código usa page.overlay.append para FilePicker
     import inspect
     from views import audit_view
     source = inspect.getsource(audit_view)
-    assert "page.overlay.append(file_picker" not in source, (
-        "audit_view no debe usar page.overlay.append para FilePickers"
+    assert "page.overlay.append(file_picker" in source, (
+        "audit_view debe usar page.overlay.append para FilePicker"
     )
 
 
@@ -361,7 +363,7 @@ def test_allowed_extensions_sync_nativa():
     """Test que sync_view (nativa) filtra extensiones Excel válidas."""
     from pathlib import Path
     src = Path("views/sync_view.py").read_text()
-    assert 'allowed_extensions=["xlsx", "xlsm", "xltx", "xltm"]' in src, (
+    assert 'allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]' in src, (
         "sync_view nativa debe tener allowed_extensions para Excel"
     )
 
@@ -371,7 +373,7 @@ def test_allowed_extensions_sync_externa():
     from pathlib import Path
     src = Path("views/sync_view.py").read_text()
     # Verificar que aparecen dos veces (nativa y externa)
-    count = src.count('allowed_extensions=["xlsx", "xlsm", "xltx", "xltm"]')
+    count = src.count('allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]')
     assert count >= 2, (
         f"sync_view debe tener allowed_extensions en ambas pick_files, encontrado {count}"
     )
