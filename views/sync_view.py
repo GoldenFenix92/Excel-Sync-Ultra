@@ -15,7 +15,7 @@ from ui_theme_flet import (
 import services.sync_service as sync_service
 
 
-def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -> ft.Control:
+def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, file_pickers=None) -> ft.Control:
     """Construye y devuelve la vista de sincronización como ft.Control.
 
     Args:
@@ -23,6 +23,8 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         estado: instancia de EstadoUI (para snack_bar y mensajes).
         on_archivo_seleccionado: callback opcional (ruta, tipo) llamado al
             seleccionar un archivo. tipo es "nativa" o "externa".
+        file_pickers: dict de FilePicker ya registrados en page.overlay (opcional;
+            si se omite, se crean nuevos para retrocompatibilidad con tests).
 
     Returns:
         ft.Control (ft.Column) con la vista completa de Sync.
@@ -31,11 +33,15 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
     # ------------------------------------------------------------------
     # Controles de selección de archivo
     # ------------------------------------------------------------------
-    # FilePicker Service: registrarse en page.overlay para que on_result dispare.
-    file_picker_nativa = ft.FilePicker()
-    file_picker_externa = ft.FilePicker()
-    page.overlay.append(file_picker_nativa)
-    page.overlay.append(file_picker_externa)
+    # FilePicker Service: usarlos de main_flet.py si están disponibles.
+    if file_pickers:
+        file_picker_nativa = file_pickers["sync_nativa"]
+        file_picker_externa = file_pickers["sync_externa"]
+    else:
+        file_picker_nativa = ft.FilePicker()
+        file_picker_externa = ft.FilePicker()
+        page.overlay.append(file_picker_nativa)
+        page.overlay.append(file_picker_externa)
 
     txt_archivo_nativa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
     txt_archivo_externa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
@@ -335,6 +341,6 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
     return cuerpo
 
 
-def crear_sync_view(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -> ft.Control:
+def crear_sync_view(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, file_pickers=None) -> ft.Control:
     """Alias público para crear la vista de sincronización."""
-    return crear_vista(page, estado, on_archivo_seleccionado)
+    return crear_vista(page, estado, on_archivo_seleccionado, file_pickers=file_pickers)

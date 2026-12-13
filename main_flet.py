@@ -69,22 +69,44 @@ def main(page: ft.Page):
     modo_oscuro = bool(estado.leer_preferencia("tema_oscuro", True))
     page.theme_mode = ft.ThemeMode.DARK if modo_oscuro else ft.ThemeMode.LIGHT
 
+    # ------------------------------------------------------------------
+    # FilePicker como Service — creados UNA SOLA VEZ y registrados en
+    # page.overlay UNA SOLA VEZ. Nunca dentro de las vistas, nunca
+    # limpiar/reemplazar page.overlay al cambiar de vista (causa
+    # TimeoutException y "Unknown control: FilePicker").
+    # ------------------------------------------------------------------
+    file_pickers = {
+        "sync_nativa": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "nativa")),
+        "sync_externa": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "externa")),
+        "unlock": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "unlock")),
+        "clean": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "clean")),
+        "repair": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "repair")),
+        "audit": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "audit")),
+    }
+    for picker in file_pickers.values():
+        page.overlay.append(picker)
+
+    def _on_pick_result(e, modulo: str):
+        """Maneja el resultado de FilePicker para cualquier módulo."""
+        if e.files:
+            ruta = e.files[0].path
+            on_archivo_seleccionado(ruta, tipo=modulo)
+
     contenido_actual = {"modulo": "sync"}
 
     def cambiar_vista(modulo: str):
         """Cambia la vista activa del módulo."""
         if modulo not in VISTAS:
             return
-        # Limpiar FilePickers previos del overlay para evitar duplicados
-        # y el error "Unknown control: FilePicker" al cambiar de módulo.
-        # Usar .clear() (in-place) en lugar de reasignar la lista, ya que
-        # Flet no detecta cambios al reemplazar la referencia de page.overlay.
-        page.overlay.clear()
+        # NO usar page.overlay.clear() ni reasignar page.overlay:
+        # Flet no detecta cambios al reemplazar la referencia y causa
+        # TimeoutException en FilePicker. Los FilePicker se crearon una
+        # sola vez arriba y permanecen en el overlay permanentemente.
         contenido_actual["modulo"] = modulo
         configurar_tema(page, modo_oscuro, modulo_activo=modulo)
         aplicar_colores_tema()
         creadora = VISTAS[modulo]
-        contenedor.content = creadora(page, estado, on_archivo_seleccionado)
+        contenedor.content = creadora(page, estado, on_archivo_seleccionado, file_pickers=file_pickers)
         page.update()
 
     # --- Colores según tema ---------------------------------------------------

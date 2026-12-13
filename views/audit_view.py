@@ -15,7 +15,7 @@ from ui_theme_flet import (
 import services.audit_service as audit_service
 
 
-def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -> ft.Control:
+def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, file_pickers=None) -> ft.Control:
     """Construye y devuelve la vista de auditoría de fórmulas como ft.Control.
 
     Args:
@@ -23,6 +23,8 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         estado: instancia de EstadoUI (para snack_bar y mensajes).
         on_archivo_seleccionado: callback opcional (ruta, tipo) llamado al
             seleccionar un archivo.
+        file_pickers: dict de FilePicker ya registrados en page.overlay (opcional;
+            si se omite, se crea uno nuevo para retrocompatibilidad con tests).
 
     Returns:
         ft.Control (ft.Column) con la vista completa de Audit.
@@ -31,9 +33,12 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
     # ------------------------------------------------------------------
     # Controles de selección de archivo
     # ------------------------------------------------------------------
-    # FilePicker Service: registrarse en page.overlay para que on_result dispare.
-    file_picker = ft.FilePicker()
-    page.overlay.append(file_picker)
+    # FilePicker ya creado y registrado en page.overlay por main_flet.py.
+    if file_pickers:
+        file_picker = file_pickers["audit"]
+    else:
+        file_picker = ft.FilePicker()
+        page.overlay.append(file_picker)
 
     txt_archivo = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
 
