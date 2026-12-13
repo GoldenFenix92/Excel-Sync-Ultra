@@ -234,6 +234,10 @@ class EstadoUI:
         except (FileNotFoundError, json.JSONDecodeError, OSError):
             return default
 
+    def leer_preferencia(self, clave: str, default=None):
+        """Alias de cargar_preferencia para mantener compatibilidad con main_flet.py."""
+        return self.cargar_preferencia(clave, default)
+
     def guardar_preferencia(self, clave: str, valor) -> None:
         """Guarda una preferencia en preferences.json (crea el archivo si falta)."""
         try:
