@@ -21,31 +21,43 @@ que no dependa del resultado.
 Los subagentes viven en `.opencode/agents/` y ya tienen el `model` fijado. Se invocan por
 su ID, sin pasar `model` salvo que se quiera forzar otro combo.
 
-| Subagente | `model` fijado | Especialidad |
+## Mapeo 1:1 Combo <-> Subagente
+
+Cada combo tiene su subagente dedicado. El `model` de cada subagente fuerza el uso de su respectivo combo de OmniRoute, sin delegar a otro modelo salvo failover.
+
+| Combo | Subagente | `model` forzado | Especialidad |
+|---|---|---|---|
+| `ComboGratis` | `combo-gratis` | `omniroute-lossy/ComboGratis` | Vision, general, multimodal, gratuito |
+| `CodigoGratis` | `codigo-gratis` | `omniroute-lossy/CodigoGratis` | Codigo gratuito (nvidia/groq/openrouter) |
+| `PruebasRapidas` | `pruebas-rapidas` | `omniroute-lossy/PruebasRapidas` | Testing, verificacion ligera, smoke tests |
+| `VisionGratis` | `vision-gratis` | `omniroute-lossy/VisionGratis` | Analisis visual, capturas, diagramas |
+
+Subagentes de apoyo (no son combos propios):
+| Subagente | `model` forzado | Especialidad |
 |---|---|---|
-| `combo-gratis` | `omniroute-lossy/ComboGratis` | Vision, general, multimodal, gratuito |
-| `codigo-gratis` | `omniroute-lossy/CodigoGratis` | Codigo gratuito (nvidia/groq/openrouter) |
-| `codigo-complejo` | `omniroute/auto/best-coding` | Codigo complejo, arquitectura, refactor |
-| `pruebas-rapidas` | `omniroute-lossy/PruebasRapidas` | Testing, verificacion ligera, smoke tests |
-| `vision-gratis` | `omniroute-lossy/VisionGratis` | Analisis visual, capturas, diagramas |
+| `codigo-complejo` | `omniroute/auto/best-coding` | Codigo complejo, arquitectura, refactor grande |
 | `revisor-calidad` | `omniroute/auto/coding:reliable` | Auditoria post-cambio read-only |
 | `explore` (built-in) | hereda el modelo de sesion | Busqueda masiva de archivos/patrones |
 
 `ComboGF` ya no existe en la instancia actual; no usarlo en cadenas de failover.
 
-## Matriz de Decision (Tarea -> Primer candidato)
+## Matriz de Decision (Tarea -> Combo / Subagente respectivo)
 
-| Tipo de tarea | Delegar a | Cadena de failover |
+La delegacion se hace siempre al subagente de su combo respectivo. El orden de failover sigue la cadena indicada.
+
+| Tipo de tarea | Combo / Subagente principal | Cadena de failover |
 |---|---|---|
-| Busqueda masiva (>10 archivos, patrones complejos) | `explore` (very thorough) | `codigo-gratis` -> `combo-gratis` |
-| Codigo complejo / arquitectura / refactor grande | `codigo-complejo` | `codigo-gratis` -> `pruebas-rapidas` -> `combo-gratis` |
-| Debugging de errores concretos | `codigo-complejo` | `codigo-gratis` -> `pruebas-rapidas` |
-| Vision, capturas, diagramas, UI visual | `vision-gratis` | `combo-gratis` |
-| Pruebas, testing, validacion rapida | `pruebas-rapidas` | `combo-gratis` -> `codigo-gratis` |
-| Migracion masiva o tarea larga (>5 min) | `codigo-complejo` | `codigo-gratis` -> `combo-gratis` |
-| Auditoria post-cambio (solo lectura) | `revisor-calidad` | `pruebas-rapidas` |
-| Pregunta conceptual / chat | **No delegar** (respuesta directa) | - |
-| Tarea economica / ligera | `pruebas-rapidas` | `combo-gratis` -> `codigo-gratis` |
+| Busqueda masiva (>10 archivos, patrones complejos) | `explore` (sesion actual) | `CodigoGratis` (`codigo-gratis`) -> `ComboGratis` (`combo-gratis`) |
+| Codigo complejo / arquitectura / refactor grande | `CodigoGratis` (`codigo-gratis`) | `PruebasRapidas` (`pruebas-rapidas`) -> `ComboGratis` (`combo-gratis`) |
+| Debugging de errores concretos | `CodigoGratis` (`codigo-gratis`) | `PruebasRapidas` (`pruebas-rapidas`) |
+| Vision, capturas, diagramas, UI visual | `VisionGratis` (`vision-gratis`) | `ComboGratis` (`combo-gratis`) |
+| Pruebas, testing, validacion rapida | `PruebasRapidas` (`pruebas-rapidas`) | `ComboGratis` (`combo-gratis`) -> `CodigoGratis` (`codigo-gratis`) |
+| Migracion masiva o tarea larga (>5 min) | `CodigoGratis` (`codigo-gratis`) | `PruebasRapidas` (`pruebas-rapidas`) -> `ComboGratis` (`combo-gratis`) |
+| Auditoria post-cambio (solo lectura) | `revisor-calidad` (read-only) | `PruebasRapidas` (`pruebas-rapidas`) |
+| Pregunta conceptual / chat | **No delegar** (respuesta directa del orquestador) | - |
+| Tarea economica / ligera | `PruebasRapidas` (`pruebas-rapidas`) | `ComboGratis` (`combo-gratis`) -> `CodigoGratis` (`codigo-gratis`) |
+
+Regla de delegacion: **una tarea = un combo**. Nunca se mezcla dos combos en una misma ejecucion salvo que el failover lo exija.
 
 ## Procedimiento de Lanzamiento
 
