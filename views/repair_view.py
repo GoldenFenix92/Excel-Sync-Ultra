@@ -95,7 +95,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         page.run_thread(_ejecutar)
 
     btn_rescatar = ft.FilledButton(
-        text="Rescatar datos",
+        "Rescatar datos",
         icon=ft.icons.Icons.SAVE,
         bgcolor=REPAIR,
         color=ft.Colors.WHITE,
@@ -140,7 +140,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         page.run_thread(_ejecutar)
 
     btn_convertir = ft.FilledButton(
-        text="Convertir moderno",
+        "Convertir moderno",
         icon=ft.icons.Icons.UPDATE,
         bgcolor=REPAIR,
         color=ft.Colors.WHITE,

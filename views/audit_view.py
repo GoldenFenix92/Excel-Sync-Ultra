@@ -180,7 +180,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         page.run_thread(_ejecutar)
 
     btn_auditar = ft.FilledButton(
-        text="Auditar",
+        "Auditar",
         icon=ft.icons.Icons.REPORT,
         bgcolor=AUDIT,
         color=ft.Colors.WHITE,

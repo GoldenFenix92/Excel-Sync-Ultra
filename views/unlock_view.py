@@ -95,7 +95,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         page.run_thread(_ejecutar)
 
     btn_liberar = ft.FilledButton(
-        text="Liberar protecciones",
+        "Liberar protecciones",
         icon=ft.icons.Icons.LOCK_OPEN,
         bgcolor=UNLOCK,
         color=ft.Colors.WHITE,

@@ -197,7 +197,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         page.run_thread(_ejecutar)
 
     btn_sincronizar = ft.FilledButton(
-        text="Sincronizar",
+        "Sincronizar",
         icon=ft.icons.Icons.SYNC,
         bgcolor=SYNC,
         color=ft.Colors.WHITE,

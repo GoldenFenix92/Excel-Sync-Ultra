@@ -98,7 +98,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         page.run_thread(_ejecutar)
 
     btn_limpiar = ft.FilledButton(
-        text="Limpiar",
+        "Limpiar",
         icon=ft.icons.Icons.DELETE_SWEEP,
         bgcolor=CLEAN,
         color=ft.Colors.WHITE,
