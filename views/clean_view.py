@@ -99,7 +99,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
 
     btn_limpiar = ft.FilledButton(
         text="Limpiar",
-        icon=ft.icons.DELETE_SWEEP,
+        icon=ft.icons.Icons.DELETE_SWEEP,
         bgcolor=CLEAN,
         color=ft.Colors.WHITE,
         on_click=_limpiar,
@@ -139,7 +139,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                     [
                         ft.FilledButton(
                             "Seleccionar archivo",
-                            icon=ft.icons.FOLDER,
+                            icon=ft.icons.Icons.FOLDER,
                             on_click=lambda _: file_picker.pick_files(allow_multiple=False),
                         ),
                         ft.Container(height=8),

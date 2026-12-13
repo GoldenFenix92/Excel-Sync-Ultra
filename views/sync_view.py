@@ -83,7 +83,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                 ft.TextField(label="Col externa", value=col_ext, width=150),
                 ft.Text("→", size=16, weight=ft.FontWeight.BOLD),
                 ft.TextField(label="Col nativa", value=col_nat, width=150),
-                ft.IconButton(ft.icons.DELETE, icon_color=ft.Colors.ERROR, tooltip="Eliminar",
+                ft.IconButton(ft.icons.Icons.DELETE, icon_color=ft.Colors.ERROR, tooltip="Eliminar",
                               on_click=lambda _: _remover_fila(fila)),
             ],
             alignment=ft.MainAxisAlignment.START,
@@ -198,7 +198,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
 
     btn_sincronizar = ft.FilledButton(
         text="Sincronizar",
-        icon=ft.icons.SYNC,
+        icon=ft.icons.Icons.SYNC,
         bgcolor=SYNC,
         color=ft.Colors.WHITE,
         on_click=_sincronizar,
@@ -258,12 +258,12 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                             [
                                 ft.FilledButton(
                                     "Seleccionar archivo nativo",
-                                    icon=ft.icons.FOLDER,
+                                    icon=ft.icons.Icons.FOLDER,
                                     on_click=lambda _: file_picker_nativa.pick_files(allow_multiple=False),
                                 ),
                                 ft.FilledButton(
                                     "Seleccionar archivo externo",
-                                    icon=ft.icons.ATTACH_FILE,
+                                    icon=ft.icons.Icons.ATTACH_FILE,
                                     on_click=lambda _: file_picker_externa.pick_files(allow_multiple=False),
                                 ),
                             ],
@@ -301,8 +301,8 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                         mapeo_rows,
                         ft.Row(
                             [
-                                ft.FilledButton("+ Agregar mapeo", icon=ft.icons.ADD, on_click=lambda _: agregar_fila_mapeo()),
-                                ft.FilledButton("Limpiar mapeo", icon=ft.icons.CLEAR, on_click=lambda _: limpiar_mapeo()),
+                                ft.FilledButton("+ Agregar mapeo", icon=ft.icons.Icons.ADD, on_click=lambda _: agregar_fila_mapeo()),
+                                ft.FilledButton("Limpiar mapeo", icon=ft.icons.Icons.CLEAR, on_click=lambda _: limpiar_mapeo()),
                             ],
                             spacing=8,
                         ),
