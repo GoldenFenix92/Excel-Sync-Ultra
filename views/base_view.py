@@ -65,7 +65,7 @@ class BaseView:
         # Progreso y estado (creados por defecto, pueden sobrescribirse)
         # ------------------------------------------------------------------
         self.progreso = self.crear_progress_bar()
-        self.txt_estado = ft.Text("Listo", size=13, color=ft.Colors.ON_SURFACE_VARIANT)
+        self.txt_estado = ft.Text("Listo", size=13, color=ft.Colors.ON_SURFACE)
 
     # ----------------------------------------------------------------------
     # FilePicker management
@@ -118,7 +118,7 @@ class BaseView:
             texto_archivo = ft.Text(
                 "Ningún archivo seleccionado",
                 size=12,
-                color=ft.Colors.ON_SURFACE_VARIANT,
+                color=ft.Colors.ON_SURFACE,
             )
         self._txt_archivos[nombre] = texto_archivo
 
@@ -218,7 +218,7 @@ class BaseView:
                             ft.Text(
                                 self.subtitulo,
                                 size=13,
-                                color=ft.Colors.ON_SURFACE_VARIANT,
+                                color=ft.Colors.ON_SURFACE,
                             ),
                         ],
                         spacing=2,

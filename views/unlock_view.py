@@ -35,13 +35,13 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
     file_picker = ft.FilePicker()
     page.overlay.append(file_picker)
 
-    txt_archivo = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+    txt_archivo = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
 
     # ------------------------------------------------------------------
     # Progreso y estado
     # ------------------------------------------------------------------
     progreso = ft.ProgressBar(visible=False, value=0, color=UNLOCK, bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST)
-    txt_estado = ft.Text("Listo", size=13, color=ft.Colors.ON_SURFACE_VARIANT)
+    txt_estado = ft.Text("Listo", size=13, color=ft.Colors.ON_SURFACE)
 
     # ------------------------------------------------------------------
     # Callback FilePicker
@@ -115,7 +115,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                     [
                         ft.Text("Liberación de protecciones", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
                         ft.Text("Elimina protecciones de hoja y libro de un archivo Excel. Genera una copia _LIBERADO sin modificar el original.",
-                                    size=13, color=ft.Colors.ON_SURFACE_VARIANT),
+                                    size=13, color=ft.Colors.ON_SURFACE),
                     ],
                     spacing=2,
                 ),

@@ -37,8 +37,8 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
     page.overlay.append(file_picker_nativa)
     page.overlay.append(file_picker_externa)
 
-    txt_archivo_nativa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
-    txt_archivo_externa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+    txt_archivo_nativa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
+    txt_archivo_externa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
 
     hoja_nativa_dropdown = ft.Dropdown(
         label="Hoja (nativa)",
@@ -84,7 +84,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                 ft.TextField(label="Col externa", value=col_ext, width=150),
                 ft.Text("→", size=16, weight=ft.FontWeight.BOLD),
                 ft.TextField(label="Col nativa", value=col_nat, width=150),
-                ft.IconButton(ft.icons.Icons.DELETE, icon_color=ft.Colors.ERROR, tooltip="Eliminar",
+                ft.IconButton(ft.icons.Icons.DELETE, icon_color=SYNC, tooltip="Eliminar",
                               on_click=lambda _: _remover_fila(fila)),
             ],
             alignment=ft.MainAxisAlignment.START,
@@ -102,7 +102,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
     # Progreso y estado
     # ------------------------------------------------------------------
     progreso = ft.ProgressBar(visible=False, value=0, color=SYNC, bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST)
-    txt_estado = ft.Text("Listo", size=13, color=ft.Colors.ON_SURFACE_VARIANT)
+    txt_estado = ft.Text("Listo", size=13, color=ft.Colors.ON_SURFACE)
 
     # ------------------------------------------------------------------
     # Callbacks de FilePicker
@@ -234,7 +234,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                     [
                         ft.Text("Sincronización de datos", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
                         ft.Text("Actualiza datos de una hoja externa hacia una hoja nativa usando columnas clave.",
-                                    size=13, color=ft.Colors.ON_SURFACE_VARIANT),
+                                    size=13, color=ft.Colors.ON_SURFACE),
                     ],
                     spacing=2,
                 ),
@@ -304,7 +304,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                             wrap=True,
                         ),
                         ft.Container(height=8),
-                        ft.Text("Mapeo de columnas (externa → nativa)", size=13, weight=ft.FontWeight.W_500, color=ft.Colors.ON_SURFACE_VARIANT),
+                        ft.Text("Mapeo de columnas (externa → nativa)", size=13, weight=ft.FontWeight.W_500, color=ft.Colors.ON_SURFACE),
                         mapeo_rows,
                         ft.Row(
                             [
