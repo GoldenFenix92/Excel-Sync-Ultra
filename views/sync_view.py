@@ -100,7 +100,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
     # ------------------------------------------------------------------
     # Progreso y estado
     # ------------------------------------------------------------------
-    progreso = ft.ProgressBar(visible=False, value=0, color=SYNC, bgcolor=ft.Colors.SURFACE_VARIANT)
+    progreso = ft.ProgressBar(visible=False, value=0, color=SYNC, bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST)
     txt_estado = ft.Text("Listo", size=13, color=ft.Colors.ON_SURFACE_VARIANT)
 
     # ------------------------------------------------------------------
@@ -211,12 +211,12 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         return ft.Container(
             content=contenido,
             border_radius=12,
-            bgcolor=ft.Colors.SURFACE_VARIANT,
+            bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
             padding=16,
-            border=ft.border.all(1, ft.Colors.OUTLINE_VARIANT),
+            border=ft.border.all(1, ft.Colors.GREY_700),
             on_hover=lambda e: setattr(
                 tarjeta_control, "bgcolor",
-                ft.Colors.SURFACE_VARIANT if not e.data == "true" else ft.Colors.SURFACE,
+                ft.Colors.SURFACE_CONTAINER_HIGHEST if not e.data == "true" else ft.Colors.SURFACE,
             ) if False else None,
         )
 
@@ -276,9 +276,9 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                     spacing=4,
                 ),
                 border_radius=12,
-                bgcolor=ft.Colors.SURFACE_VARIANT,
+                bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
                 padding=16,
-                border=ft.border.all(1, ft.Colors.OUTLINE_VARIANT),
+                border=ft.border.all(1, ft.Colors.GREY_700),
             ),
             ft.Container(height=12),
             ft.Container(
@@ -310,9 +310,9 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                     spacing=4,
                 ),
                 border_radius=12,
-                bgcolor=ft.Colors.SURFACE_VARIANT,
+                bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
                 padding=16,
-                border=ft.border.all(1, ft.Colors.OUTLINE_VARIANT),
+                border=ft.border.all(1, ft.Colors.GREY_700),
             ),
             ft.Container(height=12),
             btn_sincronizar,

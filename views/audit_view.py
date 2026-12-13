@@ -58,16 +58,16 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
             scroll=ft.ScrollMode.AUTO,
             height=260,
         ),
-        border=ft.border.all(1, ft.Colors.OUTLINE_VARIANT),
+        border=ft.border.all(1, ft.Colors.GREY_700),
         border_radius=8,
         padding=4,
-        bgcolor=ft.Colors.SURFACE_VARIANT,
+        bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
     )
 
     # ------------------------------------------------------------------
     # Progreso y estado
     # ------------------------------------------------------------------
-    progreso = ft.ProgressBar(visible=False, value=0, color=AUDIT, bgcolor=ft.Colors.SURFACE_VARIANT)
+    progreso = ft.ProgressBar(visible=False, value=0, color=AUDIT, bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST)
     txt_estado = ft.Text("Listo", size=13, color=ft.Colors.ON_SURFACE_VARIANT)
 
     # ------------------------------------------------------------------
@@ -230,9 +230,9 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                     spacing=4,
                 ),
                 border_radius=12,
-                bgcolor=ft.Colors.SURFACE_VARIANT,
+                bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
                 padding=16,
-                border=ft.border.all(1, ft.Colors.OUTLINE_VARIANT),
+                border=ft.border.all(1, ft.Colors.GREY_700),
             ),
             ft.Container(height=12),
             btn_auditar,
