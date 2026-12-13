@@ -1,15 +1,16 @@
 """Entrypoint Flet ExcelSync Ultra Suite v3.0.
 
 Ventana principal con:
-- Barra título toggle claro/oscuro (persistido en client_storage).
-- NavigationRail lateral con 5 destinos (Sync, Unlock, Clean, Repair, Audit) usando los colores paleta styles.json.
+- Barra título toggle claro/oscuro (persistido en preferences.json).
+- NavigationRail lateral con 5 destinos (Sync, Unlock, Clean, Repair, Audit).
 - Contenedor principal que muestra vista activa (vistas modulares de views/).
-- Cada módulo una vista separada (crear_*_view) que devuelve ft.Control.
+- Cada modulo una vista separada (crear_*_view) que devuelve ft.Control.
 - Inicia mostrando vista Sync por defecto.
 
-Este archivo integra las vistas modulares views/ (Fase 2), reemplazando las
-vistas INLINE Fase 1. No modifica archivos originales (*_ui.py,
-*_logic.py, main.py, ui_theme.py, services/*_service.py).
+Los FilePicker son Services creados UNA SOLA VEZ y registrados en
+page.overlay UNA SOLA VEZ. El resultado se publica en un dict compartido
+(rutas_seleccionadas) para que las vistas lo lean sin reasignar on_result,
+evitando el error "Unknown control: FilePicker".
 """
 
 import flet as ft
@@ -21,7 +22,7 @@ from views.clean_view import crear_clean_view
 from views.repair_view import crear_repair_view
 from views.audit_view import crear_audit_view
 
-# Iconos Flet para cada módulo (Flet 1.1.4: ft.icons.Icons.<NOMBRE>)
+# Iconos Flet para cada modulo (Flet 1.1.4: ft.icons.Icons.<NOMBRE>)
 ICONOS = {
     "sync": ft.icons.Icons.SYNC,
     "unlock": ft.icons.Icons.LOCK_OPEN,
@@ -30,7 +31,7 @@ ICONOS = {
     "audit": ft.icons.Icons.DOCUMENT_SCANNER,
 }
 
-# Nombres de módulo
+# Nombres de modulo
 NOMBRES_MODULOS = {
     "sync": "Sync",
     "unlock": "Unlock",
@@ -41,7 +42,7 @@ NOMBRES_MODULOS = {
 
 TITULO_APP = "ExcelSync Ultra Suite v3.0"
 
-# Mapeo módulo -> función creadora de vista (alias crear_*_view)
+# Mapeo modulo -> funcion creadora de vista (alias crear_*_view)
 VISTAS = {
     "sync": crear_sync_view,
     "unlock": crear_unlock_view,
@@ -49,16 +50,6 @@ VISTAS = {
     "repair": crear_repair_view,
     "audit": crear_audit_view,
 }
-
-
-def on_archivo_seleccionado(ruta: str, tipo: str | None = None) -> None:
-    """Callback cuando se selecciona un archivo desde cualquier módulo."""
-    try:
-        estado.mostrar_mensaje(f"Archivo: {ruta}", tipo="info")
-    except Exception as exc:
-        import traceback
-        traceback.print_exc()
-        print(f"[ERROR on_archivo_seleccionado] {exc}")
 
 
 def main(page: ft.Page):
@@ -80,33 +71,57 @@ def main(page: ft.Page):
     # limpiar/reemplazar page.overlay al cambiar de vista (causa
     # TimeoutException y "Unknown control: FilePicker").
     # ------------------------------------------------------------------
+    # Diccionario compartido con las rutas seleccionadas. Las vistas leen
+    # de aqui en lugar de reasignar on_result, evitando conflictos de listener.
+    rutas_seleccionadas: dict[str, str] = {}
+
     file_pickers = {
-        "sync_nativa": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "nativa")),
-        "sync_externa": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "externa")),
-        "unlock": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "unlock")),
-        "clean": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "clean")),
-        "repair": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "repair")),
-        "audit": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "audit")),
+        "sync_nativa": ft.FilePicker(),
+        "sync_externa": ft.FilePicker(),
+        "unlock": ft.FilePicker(),
+        "clean": ft.FilePicker(),
+        "repair": ft.FilePicker(),
+        "audit": ft.FilePicker(),
     }
-    for picker in file_pickers.values():
+
+    def _on_pick_result(clave: str):
+        """Fabrica el handler on_result para un FilePicker dado.
+
+        El handler guarda la ruta en rutas_seleccionadas[clave], refresca la
+        pagina para que las vistas la lean y notifica al callback central.
+        """
+
+        def handler(e: ft.FilePickerResultEvent):
+            try:
+                if e.files and e.files[0].path:
+                    ruta = e.files[0].path
+                    rutas_seleccionadas[clave] = ruta
+                    on_archivo_seleccionado(ruta, tipo=clave)
+            except Exception as exc:
+                import traceback
+                traceback.print_exc()
+                print(f"[ERROR _on_pick_result/{clave}] {exc}")
+
+        return handler
+
+    for clave, picker in file_pickers.items():
+        picker.on_result = _on_pick_result(clave)
         page.overlay.append(picker)
     page.update()
 
-    def _on_pick_result(e, modulo: str):
-        """Maneja el resultado de FilePicker para cualquier módulo."""
-        import traceback
+    def on_archivo_seleccionado(ruta: str, tipo: str | None = None) -> None:
+        """Callback cuando se selecciona un archivo desde cualquier modulo."""
         try:
-            if e.files:
-                ruta = e.files[0].path
-                on_archivo_seleccionado(ruta, tipo=modulo)
+            estado.mostrar_mensaje(f"Archivo: {ruta}", tipo="info")
         except Exception as exc:
+            import traceback
             traceback.print_exc()
-            print(f"[ERROR _on_pick_result/{modulo}] {exc}")
+            print(f"[ERROR on_archivo_seleccionado] {exc}")
 
     contenido_actual = {"modulo": "sync"}
 
     def cambiar_vista(modulo: str):
-        """Cambia la vista activa del módulo."""
+        """Cambia la vista activa del modulo."""
         if modulo not in VISTAS:
             return
         # NO usar page.overlay.clear() ni reasignar page.overlay:
@@ -117,10 +132,13 @@ def main(page: ft.Page):
         configurar_tema(page, modo_oscuro, modulo_activo=modulo)
         aplicar_colores_tema()
         creadora = VISTAS[modulo]
-        contenedor.content = creadora(page, estado, on_archivo_seleccionado, file_pickers=file_pickers)
+        contenedor.content = creadora(
+            page, estado, on_archivo_seleccionado,
+            file_pickers=file_pickers, rutas_seleccionadas=rutas_seleccionadas,
+        )
         page.update()
 
-    # --- Colores según tema ---------------------------------------------------
+    # --- Colores segun tema ---------------------------------------------------
     COLOR_FONDO_OSCURO = "#2a2a2a"
     COLOR_FONDO_CLARO = "#f0f0f0"
     COLOR_HEADER_OSCURO = "#333333"
@@ -133,13 +151,13 @@ def main(page: ft.Page):
     COLOR_TEXTO_CLARO_NO_SELECCIONADO = "#6e7681"
 
     def aplicar_colores_tema():
-        """Sincroniza colores del rail y header según tema activo y módulo activo."""
+        """Sincroniza colores del rail y header segun tema activo y modulo activo."""
         es_oscuro = modo_oscuro
         rail.bgcolor = COLOR_FONDO_OSCURO if es_oscuro else COLOR_FONDO_CLARO
         rail.indicator_color = COLORES_POR_MODULO.get(
             contenido_actual["modulo"], COLORES_POR_MODULO["sync"]
         )
-        # Etiqueta seleccionada: color del módulo (o blanco en oscuro)
+        # Etiqueta seleccionada: color del modulo (o blanco en oscuro)
         color_seleccionado = (
             COLOR_TEXTO_OSCURO_SELECCIONADO
             if es_oscuro
@@ -255,7 +273,10 @@ def main(page: ft.Page):
 
     # Contenedor de la vista activa
     contenedor = ft.Container(
-        content=crear_sync_view(page, estado, on_archivo_seleccionado),
+        content=crear_sync_view(
+            page, estado, on_archivo_seleccionado,
+            file_pickers=file_pickers, rutas_seleccionadas=rutas_seleccionadas,
+        ),
         expand=True,
         padding=20,
     )
