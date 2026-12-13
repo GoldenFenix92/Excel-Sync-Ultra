@@ -265,6 +265,6 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
     return cuerpo
 
 
-def crear_audit_view(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -> ft.Control:
+def crear_audit_view(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, file_pickers=None) -> ft.Control:
     """Alias público para crear la vista de auditoría de fórmulas."""
-    return crear_vista(page, estado, on_archivo_seleccionado)
+    return crear_vista(page, estado, on_archivo_seleccionado, file_pickers=file_pickers)

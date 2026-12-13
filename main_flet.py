@@ -75,6 +75,9 @@ def main(page: ft.Page):
         """Cambia la vista activa del módulo."""
         if modulo not in VISTAS:
             return
+        # Limpiar FilePickers previos del overlay para evitar duplicados
+        # y el error "Unknown control: FilePicker" al cambiar de módulo.
+        page.overlay = [o for o in page.overlay if type(o).__name__ != "FilePicker"]
         contenido_actual["modulo"] = modulo
         configurar_tema(page, modo_oscuro, modulo_activo=modulo)
         aplicar_colores_tema()
