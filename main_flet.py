@@ -77,7 +77,9 @@ def main(page: ft.Page):
             return
         # Limpiar FilePickers previos del overlay para evitar duplicados
         # y el error "Unknown control: FilePicker" al cambiar de módulo.
-        page.overlay = [o for o in page.overlay if type(o).__name__ != "FilePicker"]
+        # Usar .clear() (in-place) en lugar de reasignar la lista, ya que
+        # Flet no detecta cambios al reemplazar la referencia de page.overlay.
+        page.overlay.clear()
         contenido_actual["modulo"] = modulo
         configurar_tema(page, modo_oscuro, modulo_activo=modulo)
         aplicar_colores_tema()
