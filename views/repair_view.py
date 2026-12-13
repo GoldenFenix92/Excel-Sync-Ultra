@@ -195,7 +195,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                             icon=ft.icons.Icons.FOLDER,
                             on_click=lambda _: file_picker.pick_files(
                                 allow_multiple=False,
-                                allowed_extensions=[".xlsx", ".xlsm", ".xltx", ".xltm", ".xls", ".csv"]
+                                allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "xls", "csv"]
                             ),
                         ),
                         ft.Container(height=8),

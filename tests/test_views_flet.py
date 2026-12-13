@@ -361,7 +361,7 @@ def test_allowed_extensions_sync_nativa():
     """Test que sync_view (nativa) filtra extensiones Excel válidas."""
     from pathlib import Path
     src = Path("views/sync_view.py").read_text()
-    assert 'allowed_extensions=[".xlsx", ".xlsm", ".xltx", ".xltm"]' in src, (
+    assert 'allowed_extensions=["xlsx", "xlsm", "xltx", "xltm"]' in src, (
         "sync_view nativa debe tener allowed_extensions para Excel"
     )
 
@@ -371,7 +371,7 @@ def test_allowed_extensions_sync_externa():
     from pathlib import Path
     src = Path("views/sync_view.py").read_text()
     # Verificar que aparecen dos veces (nativa y externa)
-    count = src.count('allowed_extensions=[".xlsx", ".xlsm", ".xltx", ".xltm"]')
+    count = src.count('allowed_extensions=["xlsx", "xlsm", "xltx", "xltm"]')
     assert count >= 2, (
         f"sync_view debe tener allowed_extensions en ambas pick_files, encontrado {count}"
     )
@@ -381,6 +381,6 @@ def test_allowed_extensions_repair():
     """Test que repair_view incluye .xls y .csv en allowed_extensions."""
     from pathlib import Path
     src = Path("views/repair_view.py").read_text()
-    assert 'allowed_extensions=[".xlsx", ".xlsm", ".xltx", ".xltm", ".xls", ".csv"]' in src, (
+    assert 'allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "xls", "csv"]' in src, (
         "repair_view debe incluir .xls y .csv en allowed_extensions"
     )

@@ -261,7 +261,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                                     icon=ft.icons.Icons.FOLDER,
                                     on_click=lambda _: file_picker_nativa.pick_files(
                                         allow_multiple=False,
-                                        allowed_extensions=[".xlsx", ".xlsm", ".xltx", ".xltm"]
+                                        allowed_extensions=["xlsx", "xlsm", "xltx", "xltm"]
                                     ),
                                 ),
                                 ft.FilledButton(
@@ -269,7 +269,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                                     icon=ft.icons.Icons.ATTACH_FILE,
                                     on_click=lambda _: file_picker_externa.pick_files(
                                         allow_multiple=False,
-                                        allowed_extensions=[".xlsx", ".xlsm", ".xltx", ".xltm"]
+                                        allowed_extensions=["xlsx", "xlsm", "xltx", "xltm"]
                                     ),
                                 ),
                             ],
