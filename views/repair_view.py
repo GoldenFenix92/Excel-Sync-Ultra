@@ -10,6 +10,7 @@ from ui_theme_flet import (
     REPAIR,
     EstadoUI,
     obtener_color_modulo,
+    obtener_color_texto_boton,
 )
 import services.repair_service as repair_service
 
@@ -108,7 +109,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         "Rescatar datos",
         icon=ft.icons.Icons.SAVE,
         bgcolor=REPAIR,
-        color=ft.Colors.WHITE,
+        color=obtener_color_texto_boton("repair"),
         on_click=_rescatar,
     )
 
@@ -153,7 +154,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         "Convertir moderno",
         icon=ft.icons.Icons.UPDATE,
         bgcolor=REPAIR,
-        color=ft.Colors.WHITE,
+        color=obtener_color_texto_boton("repair"),
         on_click=_convertir,
     )
 

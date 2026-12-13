@@ -10,6 +10,7 @@ from ui_theme_flet import (
     AUDIT,
     EstadoUI,
     obtener_color_modulo,
+    obtener_color_texto_boton,
 )
 import services.audit_service as audit_service
 
@@ -193,7 +194,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         "Auditar",
         icon=ft.icons.Icons.REPORT,
         bgcolor=AUDIT,
-        color=ft.Colors.WHITE,
+        color=obtener_color_texto_boton("audit"),
         on_click=_auditar,
     )
 

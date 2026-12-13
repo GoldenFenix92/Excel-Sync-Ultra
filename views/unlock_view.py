@@ -10,6 +10,7 @@ from ui_theme_flet import (
     UNLOCK,
     EstadoUI,
     obtener_color_modulo,
+    obtener_color_texto_boton,
 )
 import services.unlock_service as unlock_service
 
@@ -99,7 +100,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         "Liberar protecciones",
         icon=ft.icons.Icons.LOCK_OPEN,
         bgcolor=UNLOCK,
-        color=ft.Colors.WHITE,
+        color=obtener_color_texto_boton("unlock"),
         on_click=_liberar,
     )
 

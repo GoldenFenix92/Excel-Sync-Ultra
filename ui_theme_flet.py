@@ -36,6 +36,23 @@ COLORES_POR_MODULO = {
     "audit": AUDIT,
 }
 
+# Color de texto sobre el botón principal de cada módulo.
+# Elegido por contraste WCAG AA (>= 4.5:1) contra el color del módulo:
+# - Texto oscuro (#111111) sobre sync/unlock/clean/repair: 6.0 / 6.7 / 9.0 / 4.9 : 1
+# - Texto blanco sobre audit (#9b59b6): 4.67 : 1 (el oscuro solo daría ~3.7 : 1)
+TEXTO_BOTON_POR_MODULO = {
+    "sync": "#111111",
+    "unlock": "#111111",
+    "clean": "#111111",
+    "repair": "#111111",
+    "audit": "#ffffff",
+}
+
+
+def obtener_color_texto_boton(modulo: str) -> str:
+    """Devuelve el color de texto con contraste AA sobre el botón del módulo."""
+    return TEXTO_BOTON_POR_MODULO.get(modulo, "#ffffff")
+
 # bootstyle por módulo (equivalente al uso en ttkbootstrap)
 BOOTSTYLE_POR_MODULO = {
     "sync": "primary",

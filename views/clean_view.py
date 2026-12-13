@@ -10,6 +10,7 @@ from ui_theme_flet import (
     CLEAN,
     EstadoUI,
     obtener_color_modulo,
+    obtener_color_texto_boton,
 )
 import services.clean_service as clean_service
 
@@ -111,7 +112,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         "Limpiar",
         icon=ft.icons.Icons.DELETE_SWEEP,
         bgcolor=CLEAN,
-        color=ft.Colors.WHITE,
+        color=obtener_color_texto_boton("clean"),
         on_click=_limpiar,
     )
 

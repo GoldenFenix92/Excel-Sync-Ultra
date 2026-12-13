@@ -13,7 +13,7 @@ vistas INLINE Fase 1. No modifica archivos originales (*_ui.py,
 """
 
 import flet as ft
-from ui_theme_flet import MODULOS, EstadoUI, configurar_tema
+from ui_theme_flet import COLORES_POR_MODULO, MODULOS, EstadoUI, configurar_tema
 
 from views.sync_view import crear_sync_view
 from views.unlock_view import crear_unlock_view
@@ -58,12 +58,13 @@ def on_archivo_seleccionado(ruta: str, tipo: str | None = None) -> None:
 
 def main(page: ft.Page):
     page.title = TITULO_APP
-    page.theme_mode = ft.ThemeMode.DARK
-
-    modo_oscuro = True
-    contenido_actual = {"modulo": "sync"}
 
     estado = EstadoUI(page)
+    # Leer la preferencia de tema guardada (preferences.json); por defecto oscuro.
+    modo_oscuro = bool(estado.leer_preferencia("tema_oscuro", True))
+    page.theme_mode = ft.ThemeMode.DARK if modo_oscuro else ft.ThemeMode.LIGHT
+
+    contenido_actual = {"modulo": "sync"}
 
     def cambiar_vista(modulo: str):
         """Cambia la vista activa del módulo."""
@@ -71,6 +72,7 @@ def main(page: ft.Page):
             return
         contenido_actual["modulo"] = modulo
         configurar_tema(page, modo_oscuro, modulo_activo=modulo)
+        aplicar_colores_tema()
         creadora = VISTAS[modulo]
         contenedor.content = creadora(page, estado, on_archivo_seleccionado)
         page.update()
@@ -87,6 +89,9 @@ def main(page: ft.Page):
         """Sincroniza colores del rail y header según tema activo."""
         es_oscuro = modo_oscuro
         rail.bgcolor = COLOR_FONDO_OSCURO if es_oscuro else COLOR_FONDO_CLARO
+        rail.indicator_color = COLORES_POR_MODULO.get(
+            contenido_actual["modulo"], COLORES_POR_MODULO["sync"]
+        )
         rail.selected_label_text_style = ft.TextStyle(
             weight=ft.FontWeight.BOLD,
             size=13,
@@ -136,7 +141,7 @@ def main(page: ft.Page):
         ],
         on_change=lambda e: cambiar_vista(MODULOS[e.control.selected_index]),
         bgcolor=COLOR_FONDO_OSCURO if modo_oscuro else COLOR_FONDO_CLARO,
-        indicator_color="#3498db",
+        indicator_color=COLORES_POR_MODULO["sync"],
         selected_label_text_style=ft.TextStyle(
             weight=ft.FontWeight.BOLD,
             size=13,
@@ -158,7 +163,7 @@ def main(page: ft.Page):
         TITULO_APP,
         size=20,
         weight=ft.FontWeight.BOLD,
-        color=COLOR_TEXTO_CLARO if modo_oscuro else COLOR_TEXTO_OSCURO,
+        color=COLOR_TEXTO_OSCURO if modo_oscuro else COLOR_TEXTO_CLARO,
     )
 
     header = ft.Container(

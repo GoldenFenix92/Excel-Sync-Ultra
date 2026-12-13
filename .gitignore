@@ -6,6 +6,7 @@ venv/
 build/
 dist/
 *.spec
+.pytest_cache/
 
 # --- Metadatos y Configuración ---
 file_version_info.txt

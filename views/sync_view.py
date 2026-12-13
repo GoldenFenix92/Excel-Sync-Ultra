@@ -10,6 +10,7 @@ from ui_theme_flet import (
     SYNC,
     EstadoUI,
     obtener_color_modulo,
+    obtener_color_texto_boton,
 )
 import services.sync_service as sync_service
 
@@ -199,7 +200,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
         "Sincronizar",
         icon=ft.icons.Icons.SYNC,
         bgcolor=SYNC,
-        color=ft.Colors.WHITE,
+        color=obtener_color_texto_boton("sync"),
         on_click=_sincronizar,
     )
 
