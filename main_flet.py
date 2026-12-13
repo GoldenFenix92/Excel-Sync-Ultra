@@ -93,10 +93,41 @@ def main(page: ft.Page) -> None:
     )
 
     def cambiar_vista(modulo: str):
+        # Remove old FilePicker from overlay before switching views
+        # to prevent "Unknown control: FilePicker" error from
+        # accumulating multiple FilePickers
+        for ctrl in list(page.overlay):
+            if isinstance(ctrl, ft.FilePicker):
+                page.overlay.remove(ctrl)
+
         contenido_actual["modulo"] = modulo
         configurar_tema(page, modo_oscuro, modulo_activo=modulo)
         creadora = VISTAS[modulo]
         contenedor.content = creadora(page, estado, on_archivo_seleccionado)
+        page.update()
+
+    # --- Colores segun tema ---------------------------------------------------
+    COLOR_FONDO_OSCURO = "#2a2a2a"
+    COLOR_FONDO_CLARO = "#f0f0f0"
+    COLOR_HEADER_OSCURO = "#333333"
+    COLOR_HEADER_CLARO = "#ffffff"
+    COLOR_TEXTO_OSCURO = "#eeeeee"
+    COLOR_TEXTO_CLARO = "#222222"
+
+    def aplicar_colores_tema():
+        """Sincroniza colores del rail y header segun el tema activo."""
+        es_oscuro = modo_oscuro
+        rail.bgcolor = COLOR_FONDO_OSCURO if es_oscuro else COLOR_FONDO_CLARO
+        rail.selected_label_text_style = ft.TextStyle(
+            weight=ft.FontWeight.BOLD, size=13,
+            color=COLOR_TEXTO_OSCURO if es_oscuro else COLOR_TEXTO_CLARO,
+        )
+        rail.unselected_label_text_style = ft.TextStyle(
+            size=12,
+            color=COLOR_TEXTO_OSCURO if es_oscuro else COLOR_TEXTO_CLARO,
+        )
+        header.bgcolor = COLOR_HEADER_OSCURO if es_oscuro else COLOR_HEADER_CLARO
+        txt_titulo.color = COLOR_TEXTO_OSCURO if es_oscuro else COLOR_TEXTO_CLARO,
         page.update()
 
     # --- NavigationRail ------------------------------------------------------
@@ -134,7 +165,16 @@ def main(page: ft.Page) -> None:
             ),
         ],
         on_change=lambda e: cambiar_vista(MODULOS[e.control.selected_index]),
-        bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
+        bgcolor=COLOR_FONDO_OSCURO if modo_oscuro else COLOR_FONDO_CLARO,
+        indicator_color="#3498db",
+        selected_label_text_style=ft.TextStyle(
+            weight=ft.FontWeight.BOLD, size=13,
+            color=COLOR_TEXTO_OSCURO if modo_oscuro else COLOR_TEXTO_CLARO,
+        ),
+        unselected_label_text_style=ft.TextStyle(
+            size=12,
+            color=COLOR_TEXTO_OSCURO if modo_oscuro else COLOR_TEXTO_CLARO,
+        ),
     )
 
     # --- Toggle tema ---------------------------------------------------------
@@ -143,17 +183,20 @@ def main(page: ft.Page) -> None:
         tooltip="Cambiar tema",
     )
 
+    txt_titulo = ft.Text(TITULO_APP, size=20, weight=ft.FontWeight.BOLD,
+                         color=COLOR_TEXTO_CLARO if modo_oscuro else COLOR_TEXTO_OSCURO)
+
     header = ft.Container(
         content=ft.Row(
             [
-                ft.Text(TITULO_APP, size=20, weight=ft.FontWeight.BOLD),
+                txt_titulo,
                 ft.Container(expand=True),
                 btn_tema,
             ],
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         ),
         padding=ft.Padding.symmetric(horizontal=20, vertical=12),
-        bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
+        bgcolor=COLOR_HEADER_OSCURO if modo_oscuro else COLOR_HEADER_CLARO,
         height=56,
     )
 
@@ -163,6 +206,7 @@ def main(page: ft.Page) -> None:
         estado.guardar_preferencia("tema_oscuro", modo_oscuro)
         btn_tema.icon = ft.icons.Icons.DARK_MODE if modo_oscuro else ft.icons.Icons.LIGHT_MODE
         configurar_tema(page, modo_oscuro, modulo_activo=contenido_actual["modulo"])
+        aplicar_colores_tema()
         estado.mostrar_mensaje("Tema oscuro" if modo_oscuro else "Tema claro", tipo="info")
         page.update()
 

@@ -30,11 +30,10 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
     # ------------------------------------------------------------------
     # Controles de selección de archivo
     # ------------------------------------------------------------------
+    # En Flet 1.1.4 el FilePicker es un Service, no un Control.
+    # No se añade a page.overlay; se registra automáticamente al crearlo.
     file_picker_nativa = ft.FilePicker()
     file_picker_externa = ft.FilePicker()
-
-    page.overlay.append(file_picker_nativa)
-    page.overlay.append(file_picker_externa)
 
     txt_archivo_nativa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
     txt_archivo_externa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
@@ -169,7 +168,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                     page=page,
                     ruta_nat=ruta_nativa,
                     hoja_nat=hoja_nat,
-                    ruta_ext=ruta_externa,
+                    ruta_ext=ruta_ext,
                     hoja_ext=hoja_ext,
                     col_llave_nat=col_llave_nat,
                     col_llave_ext=col_llave_ext,
@@ -233,7 +232,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None) -
                     [
                         ft.Text("Sincronización de datos", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
                         ft.Text("Actualiza datos de una hoja externa hacia una hoja nativa usando columnas clave.",
-                                size=13, color=ft.Colors.ON_SURFACE_VARIANT),
+                                    size=13, color=ft.Colors.ON_SURFACE_VARIANT),
                     ],
                     spacing=2,
                 ),
