@@ -84,22 +84,38 @@ def main(page: ft.Page):
     COLOR_HEADER_CLARO = "#ffffff"
     COLOR_TEXTO_OSCURO = "#eeeeee"
     COLOR_TEXTO_CLARO = "#222222"
+    COLOR_TEXTO_OSCURO_SELECCIONADO = "#eeeeee"
+    COLOR_TEXTO_CLARO_SELECCIONADO = "#222222"
+    COLOR_TEXTO_OSCURO_NO_SELECCIONADO = "#8b949e"
+    COLOR_TEXTO_CLARO_NO_SELECCIONADO = "#6e7681"
 
     def aplicar_colores_tema():
-        """Sincroniza colores del rail y header según tema activo."""
+        """Sincroniza colores del rail y header según tema activo y módulo activo."""
         es_oscuro = modo_oscuro
         rail.bgcolor = COLOR_FONDO_OSCURO if es_oscuro else COLOR_FONDO_CLARO
         rail.indicator_color = COLORES_POR_MODULO.get(
             contenido_actual["modulo"], COLORES_POR_MODULO["sync"]
         )
+        # Etiqueta seleccionada: color del módulo (o blanco en oscuro)
+        color_seleccionado = (
+            COLOR_TEXTO_OSCURO_SELECCIONADO
+            if es_oscuro
+            else COLORES_POR_MODULO[contenido_actual["modulo"]]
+        )
+        # Etiqueta no seleccionada: tono tenue
+        color_no_seleccionado = (
+            COLOR_TEXTO_OSCURO_NO_SELECCIONADO
+            if es_oscuro
+            else COLOR_TEXTO_CLARO_NO_SELECCIONADO
+        )
         rail.selected_label_text_style = ft.TextStyle(
             weight=ft.FontWeight.BOLD,
             size=13,
-            color=COLOR_TEXTO_OSCURO if es_oscuro else COLOR_TEXTO_CLARO,
+            color=color_seleccionado,
         )
         rail.unselected_label_text_style = ft.TextStyle(
             size=12,
-            color=COLOR_TEXTO_OSCURO if es_oscuro else COLOR_TEXTO_CLARO,
+            color=color_no_seleccionado,
         )
         header.bgcolor = COLOR_HEADER_OSCURO if es_oscuro else COLOR_HEADER_CLARO
         txt_titulo.color = COLOR_TEXTO_OSCURO if es_oscuro else COLOR_TEXTO_CLARO
