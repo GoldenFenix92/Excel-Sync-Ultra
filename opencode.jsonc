@@ -9,5 +9,58 @@
     { "action": "edit", "resource": "*ui_theme.py", "effect": "deny" },
     { "action": "edit", "resource": "*services/*_service.py", "effect": "deny" },
     { "action": "edit", "resource": "*styles.json", "effect": "deny" }
-  ]
+  ],
+  "mcp": {
+    "servers": {
+      "desktop-commander": {
+        "type": "local",
+        "command": [
+          "npx",
+          "@wonderwhy-er/desktop-commander"
+        ]
+      },
+      "drawio": {
+        "type": "local",
+        "command": [
+          "npx",
+          "@jgraph/drawio-mcp"
+        ]
+      },
+      "kordoc": {
+        "type": "local",
+        "command": [
+          "npx",
+          "@chrisryugj/kordoc-mcp"
+        ]
+      },
+      "playwright-mcp": {
+        "type": "local",
+        "command": [
+          "npx",
+          "@microsoft/playwright-mcp"
+        ]
+      },
+      "markitdown": {
+        "type": "local",
+        "command": [
+          "npx",
+          "@microsoft/markitdown-mcp"
+        ]
+      },
+      "github-mcp-server": {
+        "type": "local",
+        "command": [
+          "npx",
+          "@github/github-mcp-server"
+        ]
+      },
+      "context7": {
+        "type": "local",
+        "command": [
+          "npx",
+          "@upstash/context7-mcp"
+        ]
+      }
+    }
+  }
 }
