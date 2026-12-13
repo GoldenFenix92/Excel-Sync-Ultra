@@ -15,7 +15,7 @@ from ui_theme_flet import (
 import services.sync_service as sync_service
 
 
-def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, file_pickers=None) -> ft.Control:
+def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, file_pickers=None, rutas_seleccionadas: dict[str, str] | None = None) -> ft.Control:
     """Construye y devuelve la vista de sincronización como ft.Control.
 
     Args:
@@ -25,6 +25,8 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
             seleccionar un archivo. tipo es "nativa" o "externa".
         file_pickers: dict de FilePicker ya registrados en page.overlay (opcional;
             si se omite, se crean nuevos para retrocompatibilidad con tests).
+        rutas_seleccionadas: dict de rutas seleccionadas por módulo (opcional;
+            para sincronización: "sync_nativa", "sync_externa").
 
     Returns:
         ft.Control (ft.Column) con la vista completa de Sync.
@@ -43,8 +45,10 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         page.overlay.append(file_picker_nativa)
         page.overlay.append(file_picker_externa)
 
-    txt_archivo_nativa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
-    txt_archivo_externa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
+    ruta_nativa_inicial = rutas_seleccionadas.get("sync_nativa") if rutas_seleccionadas else None
+    ruta_externa_inicial = rutas_seleccionadas.get("sync_externa") if rutas_seleccionadas else None
+    txt_archivo_nativa = ft.Text(ruta_nativa_inicial or "Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
+    txt_archivo_externa = ft.Text(ruta_externa_inicial or "Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
 
     hoja_nativa_dropdown = ft.Dropdown(
         label="Hoja (nativa)",

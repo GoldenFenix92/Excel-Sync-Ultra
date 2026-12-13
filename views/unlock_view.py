@@ -15,7 +15,7 @@ from ui_theme_flet import (
 import services.unlock_service as unlock_service
 
 
-def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, file_pickers=None) -> ft.Control:
+def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, file_pickers=None, rutas_seleccionadas: dict[str, str] | None = None) -> ft.Control:
     """Construye y devuelve la vista de liberación de protecciones como ft.Control.
 
     Args:
@@ -25,6 +25,8 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
             seleccionar un archivo.
         file_pickers: dict de FilePicker ya registrados en page.overlay (opcional;
             si se omite, se crea uno nuevo para retrocompatibilidad con tests).
+        rutas_seleccionadas: dict de rutas seleccionadas por módulo (opcional;
+            para unlock: "unlock").
 
     Returns:
         ft.Control (ft.Column) con la vista completa de Unlock.
@@ -40,7 +42,10 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         file_picker = ft.FilePicker()
         page.overlay.append(file_picker)
 
-    txt_archivo = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
+    txt_archivo = ft.Text(
+        rutas_seleccionadas.get("unlock") if rutas_seleccionadas else None
+        or "Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE
+    )
 
     # ------------------------------------------------------------------
     # Progreso y estado

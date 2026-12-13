@@ -1,215 +1,289 @@
-import ttkbootstrap as ttk
-import os
-import sys
-import json
-from functools import partial
+"""Entrypoint Flet ExcelSync Ultra Suite v3.0.
 
-# Importación de módulos de interfaz
-import sync_ui, unlock_ui, clean_ui, repair_ui, audit_ui
-import ui_theme
-from ui_theme import TEMAS, cambiar_tema, obtener_tema, es_tema_claro
+Ventana principal con:
+- Barra título toggle claro/oscuro (persistido en client_storage).
+- NavigationRail lateral con 5 destinos (Sync, Unlock, Clean, Repair, Audit) usando los colores paleta styles.json.
+- Contenedor principal que muestra vista activa (vistas modulares de views/).
+- Cada módulo una vista separada (crear_*_view) que devuelve ft.Control.
+- Inicia mostrando vista Sync por defecto.
 
-# Ruta de recursos compatible con PyInstaller (onedir/onefile)
-def resource_path(nombre: str) -> str:
-    """Devuelve la ruta absoluta de un recurso empaquetado o local."""
-    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
-    return os.path.join(base, nombre)
+Este archivo integra las vistas modulares views/ (Fase 2), reemplazando las
+vistas INLINE Fase 1. No modifica archivos originales (*_ui.py,
+*_logic.py, main.py, ui_theme.py, services/*_service.py).
+"""
 
-# Cargar configuración de estilos
-def load_styles() -> dict:
-    """Carga styles.json o devuelve la configuración por defecto."""
+import flet as ft
+from ui_theme_flet import COLORES_POR_MODULO, MODULOS, EstadoUI, configurar_tema
+
+from views.sync_view import crear_sync_view
+from views.unlock_view import crear_unlock_view
+from views.clean_view import crear_clean_view
+from views.repair_view import crear_repair_view
+from views.audit_view import crear_audit_view
+
+# Iconos Flet para cada módulo (Flet 1.1.4: ft.icons.Icons.<NOMBRE>)
+ICONOS = {
+    "sync": ft.icons.Icons.SYNC,
+    "unlock": ft.icons.Icons.LOCK_OPEN,
+    "clean": ft.icons.Icons.DELETE,
+    "repair": ft.icons.Icons.BUILD,
+    "audit": ft.icons.Icons.DOCUMENT_SCANNER,
+}
+
+# Nombres de módulo
+NOMBRES_MODULOS = {
+    "sync": "Sync",
+    "unlock": "Unlock",
+    "clean": "Clean",
+    "repair": "Repair",
+    "audit": "Audit",
+}
+
+TITULO_APP = "ExcelSync Ultra Suite v3.0"
+
+# Mapeo módulo -> función creadora de vista (alias crear_*_view)
+VISTAS = {
+    "sync": crear_sync_view,
+    "unlock": crear_unlock_view,
+    "clean": crear_clean_view,
+    "repair": crear_repair_view,
+    "audit": crear_audit_view,
+}
+
+
+def on_archivo_seleccionado(ruta: str, tipo: str | None = None) -> None:
+    """Callback cuando se selecciona un archivo desde cualquier módulo."""
     try:
-        with open(resource_path("styles.json"), "r", encoding="utf-8") as f:
-            return json.load(f)
-    except FileNotFoundError:
-        return {
-            "version": "3.0.0",
-            "theme": "minty-dark",
-            "bootstyle": {
-                "sync": "primary",
-                "unlock": "warning",
-                "clean": "success",
-                "repair": "danger",
-                "audit": "secondary"
-            },
-            "colors": {}
-        }
+        estado.mostrar_mensaje(f"Archivo: {ruta}", tipo="info")
+    except Exception as exc:
+        import traceback
+        traceback.print_exc()
+        print(f"[ERROR on_archivo_seleccionado] {exc}")
 
-STYLES = load_styles()
 
-class ExcelUltraApp(ttk.Window):
-    """Ventana principal de ExcelSync Ultra."""
+def main(page: ft.Page):
+    page.title = TITULO_APP
+    # Centrar ventana y dimensiones específicas
+    page.window_centered = True
+    page.window_width = 850
+    page.window_height = 750
+    page.window_icon = "logo.ico"
 
-    def __init__(self) -> None:
-        """Inicializa la ventana, la navegación y los módulos."""
-        # Inicializar con tema ttkbootstrap
-        super().__init__(themename=STYLES.get("theme", "darkly"))
+    estado = EstadoUI(page)
+    # Leer la preferencia de tema guardada (preferences.json); por defecto oscuro.
+    modo_oscuro = bool(estado.leer_preferencia("tema_oscuro", True))
+    page.theme_mode = ft.ThemeMode.DARK if modo_oscuro else ft.ThemeMode.LIGHT
 
-        self.title(f"ExcelSync Ultra Suite v{STYLES['version']}")
-        self.minsize(1100, 720)
+    # ------------------------------------------------------------------
+    # FilePicker como Service — creados UNA SOLA VEZ y registrados en
+    # page.overlay UNA SOLA VEZ. Nunca dentro de las vistas, nunca
+    # limpiar/reemplazar page.overlay al cambiar de vista (causa
+    # TimeoutException y "Unknown control: FilePicker").
+    # ------------------------------------------------------------------
+    file_pickers = {
+        "sync_nativa": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "nativa")),
+        "sync_externa": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "externa")),
+        "unlock": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "unlock")),
+        "clean": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "clean")),
+        "repair": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "repair")),
+        "audit": ft.FilePicker(on_result=lambda e: _on_pick_result(e, "audit")),
+    }
+    for picker in file_pickers.values():
+        page.overlay.append(picker)
+    page.update()
 
-        # Centrar la ventana en la pantalla antes de mostrarla
-        ancho_ventana = 1250
-        alto_ventana = 850
-        x = (self.winfo_screenwidth() // 2) - (ancho_ventana // 2)
-        y = (self.winfo_screenheight() // 2) - (alto_ventana // 2)
-        self.geometry(f"{ancho_ventana}x{alto_ventana}+{x}+{y}")
-
+    def _on_pick_result(e, modulo: str):
+        """Maneja el resultado de FilePicker para cualquier módulo."""
+        import traceback
         try:
-            self.iconbitmap(resource_path("logo.ico"))
-        except Exception:
-            pass
+            if e.files:
+                ruta = e.files[0].path
+                on_archivo_seleccionado(ruta, tipo=modulo)
+        except Exception as exc:
+            traceback.print_exc()
+            print(f"[ERROR _on_pick_result/{modulo}] {exc}")
 
-        ui_theme.configurar_estilos(obtener_tema())
+    contenido_actual = {"modulo": "sync"}
 
-        # Configuración de redimensionamiento
-        self.grid_columnconfigure(1, weight=1)
-        self.grid_rowconfigure(0, weight=1)
+    def cambiar_vista(modulo: str):
+        """Cambia la vista activa del módulo."""
+        if modulo not in VISTAS:
+            return
+        # NO usar page.overlay.clear() ni reasignar page.overlay:
+        # Flet no detecta cambios al reemplazar la referencia y causa
+        # TimeoutException en FilePicker. Los FilePicker se crearon una
+        # sola vez arriba y permanecen en el overlay permanentemente.
+        contenido_actual["modulo"] = modulo
+        configurar_tema(page, modo_oscuro, modulo_activo=modulo)
+        aplicar_colores_tema()
+        creadora = VISTAS[modulo]
+        contenedor.content = creadora(page, estado, on_archivo_seleccionado, file_pickers=file_pickers)
+        page.update()
 
-        # --- SIDEBAR ---
-        self.sidebar = ttk.Frame(
-            self, width=248, style="Sidebar.TFrame"
+    # --- Colores según tema ---------------------------------------------------
+    COLOR_FONDO_OSCURO = "#2a2a2a"
+    COLOR_FONDO_CLARO = "#f0f0f0"
+    COLOR_HEADER_OSCURO = "#333333"
+    COLOR_HEADER_CLARO = "#ffffff"
+    COLOR_TEXTO_OSCURO = "#eeeeee"
+    COLOR_TEXTO_CLARO = "#222222"
+    COLOR_TEXTO_OSCURO_SELECCIONADO = "#eeeeee"
+    COLOR_TEXTO_CLARO_SELECCIONADO = "#222222"
+    COLOR_TEXTO_OSCURO_NO_SELECCIONADO = "#8b949e"
+    COLOR_TEXTO_CLARO_NO_SELECCIONADO = "#6e7681"
+
+    def aplicar_colores_tema():
+        """Sincroniza colores del rail y header según tema activo y módulo activo."""
+        es_oscuro = modo_oscuro
+        rail.bgcolor = COLOR_FONDO_OSCURO if es_oscuro else COLOR_FONDO_CLARO
+        rail.indicator_color = COLORES_POR_MODULO.get(
+            contenido_actual["modulo"], COLORES_POR_MODULO["sync"]
         )
-        self.sidebar.grid(row=0, column=0, sticky="nsew")
-        self.sidebar.grid_propagate(False)
-
-        marca = ttk.Frame(self.sidebar, padding=(24, 26, 24, 18))
-        marca.pack(fill="x")
-        ttk.Label(
-            marca,
-            text="ExcelSync",
-            font=("Roboto", 19, "bold"),
-            style="Sidebar.TLabel"
-        ).pack(anchor="w")
-        ttk.Label(
-            marca,
-            text="U L T R A   S U I T E",
-            font=("Roboto", 8, "bold"),
-            style="SidebarMuted.TLabel"
-        ).pack(anchor="w", pady=(4, 0))
-
-        ttk.Separator(self.sidebar, orient="horizontal").pack(
-            fill="x", padx=24, pady=(0, 18)
+        # Etiqueta seleccionada: color del módulo (o blanco en oscuro)
+        color_seleccionado = (
+            COLOR_TEXTO_OSCURO_SELECCIONADO
+            if es_oscuro
+            else COLORES_POR_MODULO[contenido_actual["modulo"]]
         )
-
-        ttk.Label(
-            self.sidebar,
-            text="MÓDULOS",
-            font=("Roboto", 8, "bold"),
-            style="SidebarMuted.TLabel"
-        ).pack(anchor="w", padx=24, pady=(0, 8))
-
-        # --- BOTONES DE NAVEGACIÓN ---
-        self.btn_var = ttk.StringVar(value="sync")
-        self.btns = {}
-
-        modulos = [
-            ("sync", "01   Sincronización", "primary"),
-            ("unlock", "02   Liberación", "warning"),
-            ("clean", "03   Limpieza", "success"),
-            ("repair", "04   Reparación", "danger"),
-            ("audit", "05   Auditoría", "secondary"),
-        ]
-        self._colores_nav = {
-            nombre: estilo for nombre, _, estilo in modulos
-        }
-
-        self.nav_frame = ttk.Frame(
-            self.sidebar, padding=(16, 0, 16, 0), style="Sidebar.TFrame"
+        # Etiqueta no seleccionada: tono tenue
+        color_no_seleccionado = (
+            COLOR_TEXTO_OSCURO_NO_SELECCIONADO
+            if es_oscuro
+            else COLOR_TEXTO_CLARO_NO_SELECCIONADO
         )
-        self.nav_frame.pack(fill="x")
-
-        for name, text, bootstyle in modulos:
-            btn = ttk.Button(
-                self.nav_frame,
-                text=text,
-                command=lambda n=name: self.cambiar_pagina(n),
-                bootstyle=f"{bootstyle}-outline",
-                padding=(12, 10),
-            )
-            btn.pack(fill="x", pady=2)
-            self.btns[name] = btn
-
-        # --- PIE DEL SIDEBAR ---
-        pie = ttk.Frame(
-            self.sidebar, padding=(24, 16), style="Sidebar.TFrame"
+        rail.selected_label_text_style = ft.TextStyle(
+            weight=ft.FontWeight.BOLD,
+            size=13,
+            color=color_seleccionado,
         )
-        pie.pack(side="bottom", fill="x")
-        ttk.Separator(pie, orient="horizontal").pack(fill="x", pady=(0, 12))
-        ttk.Label(
-            pie,
-            text=f"Versión {STYLES['version']}",
-            font=("Roboto", 8),
-            style="SidebarMuted.TLabel"
-        ).pack(anchor="w")
-
-        ttk.Separator(pie, orient="horizontal").pack(
-            fill="x", pady=(12, 0)
+        rail.unselected_label_text_style = ft.TextStyle(
+            size=12,
+            color=color_no_seleccionado,
         )
-        tema_frame = ttk.Frame(pie)
-        tema_frame.pack(fill="x", pady=(6, 0))
-        self.var_tema = ttk.StringVar(value="Claro" if es_tema_claro() else "Oscuro")
-        self.btn_tema = ttk.Button(
-            tema_frame,
-            textvariable=self.var_tema,
-            command=self._toggle_tema,
-            bootstyle="secondary-outline",
-            padding=(6, 5),
+        header.bgcolor = None if es_oscuro else COLOR_HEADER_CLARO
+        txt_titulo.color = COLOR_TEXTO_OSCURO if es_oscuro else COLOR_TEXTO_CLARO
+        page.update()
+
+    # --- NavigationRail ------------------------------------------------------
+    rail = ft.NavigationRail(
+        selected_index=0,
+        label_type=ft.NavigationRailLabelType.ALL,
+        min_width=160,
+        min_extended_width=220,
+        group_alignment=-0.9,
+        destinations=[
+            ft.NavigationRailDestination(
+                icon=ICONOS["sync"],
+                selected_icon=ICONOS["sync"],
+                label=NOMBRES_MODULOS["sync"],
+            ),
+            ft.NavigationRailDestination(
+                icon=ICONOS["unlock"],
+                selected_icon=ICONOS["unlock"],
+                label=NOMBRES_MODULOS["unlock"],
+            ),
+            ft.NavigationRailDestination(
+                icon=ICONOS["clean"],
+                selected_icon=ICONOS["clean"],
+                label=NOMBRES_MODULOS["clean"],
+            ),
+            ft.NavigationRailDestination(
+                icon=ICONOS["repair"],
+                selected_icon=ICONOS["repair"],
+                label=NOMBRES_MODULOS["repair"],
+            ),
+            ft.NavigationRailDestination(
+                icon=ICONOS["audit"],
+                selected_icon=ICONOS["audit"],
+                label=NOMBRES_MODULOS["audit"],
+            ),
+        ],
+        on_change=lambda e: cambiar_vista(MODULOS[e.control.selected_index]),
+        bgcolor=COLOR_FONDO_OSCURO if modo_oscuro else COLOR_FONDO_CLARO,
+        indicator_color=COLORES_POR_MODULO["sync"],
+        selected_label_text_style=ft.TextStyle(
+            weight=ft.FontWeight.BOLD,
+            size=13,
+            color=COLOR_TEXTO_OSCURO if modo_oscuro else COLOR_TEXTO_CLARO,
+        ),
+        unselected_label_text_style=ft.TextStyle(
+            size=12,
+            color=COLOR_TEXTO_OSCURO if modo_oscuro else COLOR_TEXTO_CLARO,
+        ),
+    )
+
+    # --- Toggle tema ---------------------------------------------------------
+    btn_tema = ft.IconButton(
+        icon=ft.icons.Icons.DARK_MODE if modo_oscuro else ft.icons.Icons.LIGHT_MODE,
+        tooltip="Cambiar tema",
+    )
+
+    txt_titulo = ft.Text(
+        TITULO_APP,
+        size=20,
+        weight=ft.FontWeight.BOLD,
+        color=COLOR_TEXTO_OSCURO if modo_oscuro else COLOR_TEXTO_CLARO,
+    )
+
+    header = ft.Container(
+        content=ft.Row(
+            [
+                txt_titulo,
+                ft.Container(expand=True),
+                btn_tema,
+            ],
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        ),
+        padding=ft.Padding.symmetric(horizontal=20, vertical=12),
+        bgcolor=COLOR_HEADER_OSCURO if modo_oscuro else COLOR_HEADER_CLARO,
+        height=56,
+    )
+
+    def toggle_tema(e):
+        nonlocal modo_oscuro
+        modo_oscuro = not modo_oscuro
+        estado.guardar_preferencia("tema_oscuro", modo_oscuro)
+        btn_tema.icon = ft.icons.Icons.DARK_MODE if modo_oscuro else ft.icons.Icons.LIGHT_MODE
+        configurar_tema(page, modo_oscuro, modulo_activo=contenido_actual["modulo"])
+        aplicar_colores_tema()
+        estado.mostrar_mensaje(
+            "Tema oscuro" if modo_oscuro else "Tema claro", tipo="info"
         )
-        self.btn_tema.pack(fill="x")
+        page.update()
 
-        # --- CONTENEDOR PRINCIPAL ---
-        self.contenedor = ttk.Frame(self, style="Pagina.TFrame")
-        self.contenedor.grid(row=0, column=1, sticky="nsew")
-        self.contenedor.grid_columnconfigure(0, weight=1)
-        self.contenedor.grid_rowconfigure(0, weight=1)
+    btn_tema.on_click = toggle_tema
 
-        # --- CARGA DE PÁGINA INICIAL ---
-        self.paginas = {}
-        self.cargar_paginas()
-        self.cambiar_pagina("sync")
+    # Contenedor de la vista activa
+    contenedor = ft.Container(
+        content=crear_sync_view(page, estado, on_archivo_seleccionado),
+        expand=True,
+        padding=20,
+    )
 
-        # Manejo de cierre
-        self.protocol("WM_DELETE_WINDOW", self.on_close)
+    columna_principal = ft.Column(
+        [
+            header,
+            contenedor,
+        ],
+        expand=True,
+    )
 
-    def cargar_paginas(self) -> None:
-        """Crea todas las páginas una sola vez para conservar su estado."""
-        self.paginas = {
-            "sync": sync_ui.SyncFrame(self.contenedor),
-            "unlock": unlock_ui.UnlockFrame(self.contenedor),
-            "clean": clean_ui.CleanFrame(self.contenedor),
-            "repair": repair_ui.RepairFrame(self.contenedor),
-            "audit": audit_ui.AuditFrame(self.contenedor),
-        }
-        for pagina in self.paginas.values():
-            pagina.pack(fill="both", expand=True)
-            pagina.pack_forget()
+    page.add(
+        ft.Row(
+            [
+                rail,
+                ft.VerticalDivider(width=1),
+                columna_principal,
+            ],
+            expand=True,
+        )
+    )
 
-    def cambiar_pagina(self, nombre: str) -> None:
-        """Muestra la página seleccionada sin recrearla."""
-        for pagina in self.paginas.values():
-            pagina.pack_forget()
-        self.paginas[nombre].pack(fill="both", expand=True)
-        self.btn_var.set(nombre)
+    # Inicializar con vista Sync
+    configurar_tema(page, modo_oscuro, modulo_activo="sync")
+    aplicar_colores_tema()
+    page.update()
 
-        for clave, boton in self.btns.items():
-            estilo = self._colores_nav[clave] if clave == nombre else "secondary"
-            boton.configure(bootstyle=f"{estilo}-outline")
-
-    def _toggle_tema(self) -> None:
-        """Alterna entre tema claro y oscuro y actualiza la interfaz."""
-        nuevo = TEMAS["light"] if not es_tema_claro() else TEMAS["dark"]
-        cambiar_tema(nuevo)
-        self.var_tema.set("Claro" if es_tema_claro() else "Oscuro")
-        for pagina in self.paginas.values():
-            pagina.update_idletasks()
-        reporte = getattr(self.paginas["audit"], "txt_reporte", None)
-        if reporte is not None:
-            reporte.aplicar_tema()
-    def on_close(self) -> None:
-        """Manejo de cierre seguro"""
-        self.destroy()
 
 if __name__ == "__main__":
-    app = ExcelUltraApp()
-    app.mainloop()
+    ft.run(main, assets_dir=None)
