@@ -53,7 +53,12 @@ VISTAS = {
 
 def on_archivo_seleccionado(ruta: str, tipo: str | None = None) -> None:
     """Callback cuando se selecciona un archivo desde cualquier módulo."""
-    estado.mostrar_mensaje(f"Archivo: {ruta}", tipo="info")
+    try:
+        estado.mostrar_mensaje(f"Archivo: {ruta}", tipo="info")
+    except Exception as exc:
+        import traceback
+        traceback.print_exc()
+        print(f"[ERROR on_archivo_seleccionado] {exc}")
 
 
 def main(page: ft.Page):
@@ -85,12 +90,18 @@ def main(page: ft.Page):
     }
     for picker in file_pickers.values():
         page.overlay.append(picker)
+    page.update()
 
     def _on_pick_result(e, modulo: str):
         """Maneja el resultado de FilePicker para cualquier módulo."""
-        if e.files:
-            ruta = e.files[0].path
-            on_archivo_seleccionado(ruta, tipo=modulo)
+        import traceback
+        try:
+            if e.files:
+                ruta = e.files[0].path
+                on_archivo_seleccionado(ruta, tipo=modulo)
+        except Exception as exc:
+            traceback.print_exc()
+            print(f"[ERROR _on_pick_result/{modulo}] {exc}")
 
     contenido_actual = {"modulo": "sync"}
 
@@ -271,6 +282,7 @@ def main(page: ft.Page):
     # Inicializar con vista Sync
     configurar_tema(page, modo_oscuro, modulo_activo="sync")
     aplicar_colores_tema()
+    page.update()
 
 
 if __name__ == "__main__":
