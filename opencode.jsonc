@@ -19,41 +19,6 @@
           "@wonderwhy-er/desktop-commander"
         ]
       },
-      "drawio": {
-        "type": "local",
-        "command": [
-          "npx",
-          "@jgraph/drawio-mcp"
-        ]
-      },
-      "kordoc": {
-        "type": "local",
-        "command": [
-          "npx",
-          "@chrisryugj/kordoc-mcp"
-        ]
-      },
-      "playwright-mcp": {
-        "type": "local",
-        "command": [
-          "npx",
-          "@microsoft/playwright-mcp"
-        ]
-      },
-      "markitdown": {
-        "type": "local",
-        "command": [
-          "npx",
-          "@microsoft/markitdown-mcp"
-        ]
-      },
-      "github-mcp-server": {
-        "type": "local",
-        "command": [
-          "npx",
-          "@github/github-mcp-server"
-        ]
-      },
       "context7": {
         "type": "local",
         "command": [

@@ -45,7 +45,7 @@ realizar un commit. Se aplica junto con `.agents/rules/task-verification.md`.
 
 8. **Commit y reporte**:
    - Commit convencional en espanol con el alcance real.
-   - Reporte: combo/subagente, failover, tests, archivos, hash y riesgo residual.
+   - Reporte: tests, archivos, hash y riesgo residual.
 
 Si cualquier punto falla, **no se commitea**: se corrige o se re-delega con el contexto
 acumulado.

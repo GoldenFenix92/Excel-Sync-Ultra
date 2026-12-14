@@ -12,9 +12,7 @@
   (`.agents/rules/git-workflow.md`).
 - **Bucles**: tras **10 intentos fallidos** sobre el mismo problema, detenerse y cambiar de
   modelo entregando el contexto acumulado (`.agents/rules/infinite-loop-prevention.md`).
-- **Autodelegacion**: delegar automaticamente al subagente OmniRoute adecuado, **sin pedir
-  permiso**. Si falla, re-delegar al siguiente combo de la cadena de failover
-  (`.agents/rules/autodelegation.md`).
+- **Autodelegacion**: deshabilitada. El agente ejecuta las tareas directamente.
 
 ## Puertas de Verificacion por Tarea
 
@@ -23,7 +21,7 @@
 2. `git status --short`, `git log --oneline -5` y
    `git rev-list --count origin/main..HEAD`; anotar commits locales pendientes.
 3. Confirmar que los archivos a modificar son editables (ver seccion siguiente).
-4. Clasificar la tarea y elegir combo/subagente con la matriz de autodelegacion.
+4. Clasificar la tarea y determinar el alcance (no hay autodelegacion).
 5. Escribir un TODO con criterios de exito verificables.
 6. Baseline: `python -m pytest tests/ -q` y anotar el resultado inicial.
 
@@ -42,19 +40,7 @@
 Cualquier fallo en los pasos 1-8 bloquea el commit y obliga a corregir o re-delegar con el
 contexto acumulado. Detalle completo: `.agents/rules/task-verification.md`.
 
-## Delegacion a Subagentes OmniRoute
-| Tipo de tarea | Subagente (`.opencode/agents/`) | Modelo forzado |
-|---|---|---|
-| Vision, capturas, diagramas, UI visual | `vision-gratis` | `omniroute-lossy/VisionGratis` |
-| Codigo complejo, arquitectura, refactor | `codigo-complejo` | `omniroute/auto/best-coding` |
-| Codigo gratuito, parches acotados | `codigo-gratis` | `omniroute-lossy/CodigoGratis` |
-| Pruebas, validacion rapida, smoke tests | `pruebas-rapidas` | `omniroute-lossy/PruebasRapidas` |
-| Trabajo general gratuito / multimodal | `combo-gratis` | `omniroute-lossy/ComboGratis` |
-| Auditoria post-cambio read-only | `revisor-calidad` | `omniroute/auto/coding:reliable` |
-| Busqueda masiva (>10 archivos) | `explore` (built-in) | hereda |
 
-Cadenas de failover y reglas: `.agents/rules/autodelegation.md`.
-Catalogo de combos y modelos: `.agents/rules/omniroute-combos.md`.
 
 ## Core Architecture
 - **Tipo**: aplicacion de escritorio Python. UI nueva en **Flet 1.1.4**; UI legado en
@@ -107,10 +93,4 @@ Descubiertos desde `.opencode/skills/<id>/SKILL.md`:
 - `setup-pre-commit` - hooks de pre-commit.
 - `git-guardrails` - flujo de commits y proteccion de rama main.
 
-## OmniRoute
-- Proxy local: `http://localhost:20128/v1`; provider `@opencode/ai/providers/openai-compatible`.
-- Combos reales: `ComboGratis`, `CodigoGratis`, `PruebasRapidas`, `VisionGratis`.
-- Forzar combo: `omniroute-lossy/<combo>`; auto-seleccion: `omniroute/auto/*`.
-- Pool actual: `nvidia`, `groq`, `openrouter` (modelos `:free`).
-- El flag `--combo` del CLI envia un parametro que NVIDIA rechaza; usar `-m <combo>`.
-- Catalogo detallado y modelos: `.agents/rules/omniroute-combos.md`.
+

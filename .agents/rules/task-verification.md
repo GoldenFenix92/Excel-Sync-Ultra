@@ -22,8 +22,7 @@ commitea.
    (`main_flet.py`, `ui_theme_flet.py`, `views/*.py`, `.agents/*`, `.opencode/*`, docs).
    Los protegidos son intocables: `*_logic.py`, `main.py`, `ui_theme.py`,
    `services/*_service.py`, `styles.json` y los datos de entrada del usuario.
-4. **Clasificacion**: decidir si la tarea se delega (ver `autodelegation.md`) y que
-   combo/subagente corresponde.
+4. **Clasificacion**: determinar el alcance (no hay autodelegacion).
 5. **Plan**: escribir un TODO con criterios de exito verificables.
 6. **Baseline**: ejecutar `python -m pytest tests/ -q` y anotar el resultado inicial. Si el
    baseline ya falla, no se atribuye la falla al cambio nuevo.
@@ -44,8 +43,7 @@ commitea.
 7. **Datos**: verificar que solo se generaron archivos de salida nuevos.
 8. **Commit**: aplicar `git-workflow.md` (un commit por cambio verificado, mensaje
    convencional, sin push salvo 5 commits acumulados o autorizacion).
-9. **Reporte**: combo/subagente usado, failover aplicado, tests, archivos, hash del commit y
-   riesgo residual.
+9. **Reporte**: tests, archivos, hash del commit y riesgo residual.
 
 Cualquier fallo en los pasos 1-8 bloquea el commit y obliga a corregir o a re-delegar con el
 contexto acumulado.
