@@ -41,7 +41,10 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     else:
         file_picker = ft.FilePicker()
 
-    txt_archivo = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
+    txt_archivo = ft.Text(
+        rutas_seleccionadas.get("audit") if rutas_seleccionadas else None
+        or "Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE
+    )
 
     # Handler async para pick_files (Flet 1.1.4: pick_files es async)
     async def _pick_archivo(e):
@@ -49,27 +52,6 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
             allow_multiple=False,
             allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
         )
-
-    # ------------------------------------------------------------------
-    # Callback FilePicker
-    # ------------------------------------------------------------------
-    def _on_result(e: ft.FilePickerResultEvent):
-        if e.files:
-            ruta = e.files[0].path
-            txt_archivo.value = ruta
-            page.update()
-            if on_archivo_seleccionado:
-                try:
-                    on_archivo_seleccionado(ruta, "target")
-                except Exception as ex:
-                    estado.mostrar_mensaje(f"Error callback: {ex}", "error")
-
-    file_picker.on_result = _on_result
-
-    def _on_page_load(e):
-        pass
-
-    page.on_load = _on_page_load
 
     # ------------------------------------------------------------------
     # Tabla de resultados (errores y vínculos)

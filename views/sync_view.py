@@ -126,34 +126,6 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     txt_estado = ft.Text("Listo", size=13, color=ft.Colors.ON_SURFACE)
 
     # ------------------------------------------------------------------
-    # Callbacks de FilePicker
-    # ------------------------------------------------------------------
-    def _on_nativa_result(e: ft.FilePickerResultEvent):
-        if e.files:
-            ruta = e.files[0].path
-            txt_archivo_nativa.value = ruta
-            page.update()
-            if on_archivo_seleccionado:
-                try:
-                    on_archivo_seleccionado(ruta, "nativa")
-                except Exception as ex:
-                    estado.mostrar_mensaje(f"Error callback nativa: {ex}", "error")
-
-    def _on_externa_result(e: ft.FilePickerResultEvent):
-        if e.files:
-            ruta = e.files[0].path
-            txt_archivo_externa.value = ruta
-            page.update()
-            if on_archivo_seleccionado:
-                try:
-                    on_archivo_seleccionado(ruta, "externa")
-                except Exception as ex:
-                    estado.mostrar_mensaje(f"Error callback externa: {ex}", "error")
-
-    file_picker_nativa.on_result = _on_nativa_result
-    file_picker_externa.on_result = _on_externa_result
-
-    # ------------------------------------------------------------------
     # Acción: Sincronizar
     # ------------------------------------------------------------------
     def _sincronizar(e):

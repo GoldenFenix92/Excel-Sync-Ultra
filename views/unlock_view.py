@@ -60,22 +60,6 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     txt_estado = ft.Text("Listo", size=13, color=ft.Colors.ON_SURFACE)
 
     # ------------------------------------------------------------------
-    # Callback FilePicker
-    # ------------------------------------------------------------------
-    def _on_result(e: ft.FilePickerResultEvent):
-        if e.files:
-            ruta = e.files[0].path
-            txt_archivo.value = ruta
-            page.update()
-            if on_archivo_seleccionado:
-                try:
-                    on_archivo_seleccionado(ruta, "target")
-                except Exception as ex:
-                    estado.mostrar_mensaje(f"Error callback: {ex}", "error")
-
-    file_picker.on_result = _on_result
-
-    # ------------------------------------------------------------------
     # Acción: Liberar protecciones
     # ------------------------------------------------------------------
     def _liberar(e):

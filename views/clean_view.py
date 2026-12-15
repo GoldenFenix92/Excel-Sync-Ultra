@@ -54,27 +54,6 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         )
 
     # ------------------------------------------------------------------
-    # Callback FilePicker
-    # ------------------------------------------------------------------
-    def _on_result(e: ft.FilePickerResultEvent):
-        if e.files:
-            ruta = e.files[0].path
-            txt_archivo.value = ruta
-            page.update()
-            if on_archivo_seleccionado:
-                try:
-                    on_archivo_seleccionado(ruta, "target")
-                except Exception as ex:
-                    estado.mostrar_mensaje(f"Error callback: {ex}", "error")
-
-    file_picker.on_result = _on_result
-
-    def _on_page_load(e):
-        pass
-
-    page.on_load = _on_page_load
-
-    # ------------------------------------------------------------------
     # Progreso y estado
     # ------------------------------------------------------------------
     progreso = ft.ProgressBar(visible=False, value=0, color=CLEAN, bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST)
