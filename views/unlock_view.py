@@ -40,7 +40,6 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         file_picker = file_pickers["unlock"]
     else:
         file_picker = ft.FilePicker()
-        page.overlay.append(file_picker)
 
     txt_archivo = ft.Text(
         rutas_seleccionadas.get("unlock") if rutas_seleccionadas else None
@@ -149,9 +148,11 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                         ft.FilledButton(
                             "Seleccionar archivo objetivo",
                             icon=ft.icons.Icons.FOLDER,
-                            on_click=lambda _: file_picker.pick_files(
-                                allow_multiple=False,
-                                allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
+                            on_click=lambda _: page.run_task(
+                                lambda: file_picker.pick_files(
+                                    allow_multiple=False,
+                                    allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
+                                )
                             ),
                         ),
                         ft.Container(height=8),

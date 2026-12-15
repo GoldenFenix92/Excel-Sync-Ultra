@@ -40,7 +40,6 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         file_picker = file_pickers["audit"]
     else:
         file_picker = ft.FilePicker()
-        page.overlay.append(file_picker)
 
     txt_archivo = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
 
@@ -240,9 +239,11 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                         ft.FilledButton(
                             "Seleccionar archivo",
                             icon=ft.icons.Icons.FOLDER,
-                            on_click=lambda _: file_picker.pick_files(
-                                allow_multiple=False,
-                                allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
+                            on_click=lambda _: page.run_task(
+                                lambda: file_picker.pick_files(
+                                    allow_multiple=False,
+                                    allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
+                                )
                             ),
                         ),
                         ft.Container(height=8),

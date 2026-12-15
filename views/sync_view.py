@@ -42,8 +42,6 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     else:
         file_picker_nativa = ft.FilePicker()
         file_picker_externa = ft.FilePicker()
-        page.overlay.append(file_picker_nativa)
-        page.overlay.append(file_picker_externa)
 
     ruta_nativa_inicial = rutas_seleccionadas.get("sync_nativa") if rutas_seleccionadas else None
     ruta_externa_inicial = rutas_seleccionadas.get("sync_externa") if rutas_seleccionadas else None
@@ -270,17 +268,21 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                                 ft.FilledButton(
                                     "Seleccionar archivo nativo",
                                     icon=ft.icons.Icons.FOLDER,
-                                    on_click=lambda _: file_picker_nativa.pick_files(
-                                        allow_multiple=False,
-                                        allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
+                                    on_click=lambda _: page.run_task(
+                                        lambda: file_picker_nativa.pick_files(
+                                            allow_multiple=False,
+                                            allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
+                                        )
                                     ),
                                 ),
                                 ft.FilledButton(
                                     "Seleccionar archivo externo",
                                     icon=ft.icons.Icons.ATTACH_FILE,
-                                    on_click=lambda _: file_picker_externa.pick_files(
-                                        allow_multiple=False,
-                                        allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
+                                    on_click=lambda _: page.run_task(
+                                        lambda: file_picker_externa.pick_files(
+                                            allow_multiple=False,
+                                            allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
+                                        )
                                     ),
                                 ),
                             ],

@@ -7,10 +7,9 @@ Ventana principal con:
 - Cada modulo una vista separada (crear_*_view) que devuelve ft.Control.
 - Inicia mostrando vista Sync por defecto.
 
-Los FilePicker son Services creados UNA SOLA VEZ y registrados en
-page.overlay UNA SOLA VEZ. El resultado se publica en un dict compartido
-(rutas_seleccionadas) para que las vistas lo lean sin reasignar on_result,
-evitando el error "Unknown control: FilePicker".
+Los FilePicker son servicios creados UNA SOLA VEZ y registrados
+automaticamente por Flet 1.1.4 (Service.__post_init__ -> page._services).
+Nunca se añaden a page.overlay: eso causa "Unknown control: FilePicker".
 """
 
 import flet as ft
@@ -66,10 +65,9 @@ def main(page: ft.Page):
     page.theme_mode = ft.ThemeMode.DARK if modo_oscuro else ft.ThemeMode.LIGHT
 
     # ------------------------------------------------------------------
-    # FilePicker como Service — creados UNA SOLA VEZ y registrados en
-    # page.overlay UNA SOLA VEZ. Nunca dentro de las vistas, nunca
-    # limpiar/reemplazar page.overlay al cambiar de vista (causa
-    # TimeoutException y "Unknown control: FilePicker").
+    # FilePicker como Servicio — creados UNA SOLA VEZ.
+    # Son servicios de Flet 1.1.4: se auto-registran al instanciarse.
+    # No se añaden a page.overlay (evita "Unknown control: FilePicker").
     # ------------------------------------------------------------------
     # Diccionario compartido con las rutas seleccionadas. Las vistas leen
     # de aqui en lugar de reasignar on_result, evitando conflictos de listener.
@@ -99,6 +97,7 @@ def main(page: ft.Page):
                     on_archivo_seleccionado(ruta, tipo=clave)
             except Exception as exc:
                 import traceback
+
                 traceback.print_exc()
                 print(f"[ERROR _on_pick_result/{clave}] {exc}")
 
@@ -106,7 +105,6 @@ def main(page: ft.Page):
 
     for clave, picker in file_pickers.items():
         picker.on_result = _on_pick_result(clave)
-        page.overlay.append(picker)
     page.update()
 
     def on_archivo_seleccionado(ruta: str, tipo: str | None = None) -> None:
@@ -115,6 +113,7 @@ def main(page: ft.Page):
             estado.mostrar_mensaje(f"Archivo: {ruta}", tipo="info")
         except Exception as exc:
             import traceback
+
             traceback.print_exc()
             print(f"[ERROR on_archivo_seleccionado] {exc}")
 
@@ -127,7 +126,7 @@ def main(page: ft.Page):
         # NO usar page.overlay.clear() ni reasignar page.overlay:
         # Flet no detecta cambios al reemplazar la referencia y causa
         # TimeoutException en FilePicker. Los FilePicker se crearon una
-        # sola vez arriba y permanecen en el overlay permanentemente.
+        # sola vez arriba y permanecen registrados como servicios.
         contenido_actual["modulo"] = modulo
         configurar_tema(page, modo_oscuro, modulo_activo=modulo)
         aplicar_colores_tema()
