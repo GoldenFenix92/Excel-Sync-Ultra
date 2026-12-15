@@ -15,7 +15,7 @@ from ui_theme_flet import (
 import services.sync_service as sync_service
 
 
-def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, file_pickers=None, rutas_seleccionadas: dict[str, str] | None = None) -> ft.Control:
+def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, file_pickers=None, rutas_seleccionadas: dict[str, str] | None = None, loading_pickers: set[str] | None = None) -> ft.Control:
     """Construye y devuelve la vista de sincronización como ft.Control.
 
     Args:
@@ -27,6 +27,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
             si se omite, se crean nuevos para retrocompatibilidad con tests).
         rutas_seleccionadas: dict de rutas seleccionadas por módulo (opcional;
             para sincronización: "sync_nativa", "sync_externa").
+        loading_pickers: set de claves de pickers que están cargando (opcional).
 
     Returns:
         ft.Control (ft.Column) con la vista completa de Sync.
@@ -43,23 +44,42 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         file_picker_nativa = ft.FilePicker()
         file_picker_externa = ft.FilePicker()
 
+    loading_pickers = loading_pickers or set()
+
     ruta_nativa_inicial = rutas_seleccionadas.get("sync_nativa") if rutas_seleccionadas else None
     ruta_externa_inicial = rutas_seleccionadas.get("sync_externa") if rutas_seleccionadas else None
     txt_archivo_nativa = ft.Text(ruta_nativa_inicial or "Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
     txt_archivo_externa = ft.Text(ruta_externa_inicial or "Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
 
+    # Indicadores de carga
+    loading_nativa = ft.ProgressRing(width=20, height=20, stroke_width=2, color=SYNC, visible="sync_nativa" in loading_pickers)
+    loading_externa = ft.ProgressRing(width=20, height=20, stroke_width=2, color=SYNC, visible="sync_externa" in loading_pickers)
+
     # Handlers async para pick_files (Flet 1.1.4: pick_files es async)
     async def _pick_nativa(e):
+        loading_pickers.add("sync_nativa")
+        loading_nativa.visible = True
+        # Refrescar vista para mostrar loading
+        refrescar_vista()
         await file_picker_nativa.pick_files(
             allow_multiple=False,
             allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
         )
 
     async def _pick_externa(e):
+        loading_pickers.add("sync_externa")
+        loading_externa.visible = True
+        refrescar_vista()
         await file_picker_externa.pick_files(
             allow_multiple=False,
             allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
         )
+
+    def refrescar_vista():
+        """Refresca la vista actual (llama a main.py para recrear)."""
+        # La vista se refrescará automáticamente desde main.py via on_result
+        # Aquí solo actualizamos los controles locales
+        page.update()
 
     hoja_nativa_dropdown = ft.Dropdown(
         label="Hoja (nativa)",
@@ -163,7 +183,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                     page=page,
                     ruta_nat=ruta_nativa,
                     hoja_nat=hoja_nat,
-                    ruta_ext=ruta_ext,
+                    ruta_ext=ruta_externa,
                     hoja_ext=hoja_ext,
                     col_llave_nat=col_llave_nat,
                     col_llave_ext=col_llave_ext,
@@ -250,16 +270,24 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                     [
                         ft.Row(
                             [
-                                ft.FilledButton(
-                                    "Seleccionar archivo nativo",
-                                    icon=ft.icons.Icons.FOLDER,
-                                    on_click=lambda e: page.run_task(_pick_nativa, e),
-                                ),
-                                ft.FilledButton(
-                                    "Seleccionar archivo externo",
-                                    icon=ft.icons.Icons.ATTACH_FILE,
-                                    on_click=lambda e: page.run_task(_pick_externa, e),
-                                ),
+                                ft.Row([
+                                    ft.FilledButton(
+                                        "Seleccionar archivo nativo",
+                                        icon=ft.icons.Icons.FOLDER,
+                                        on_click=lambda e: page.run_task(_pick_nativa, e),
+                                        visible="sync_nativa" not in loading_pickers,
+                                    ),
+                                    loading_nativa,
+                                ], spacing=8),
+                                ft.Row([
+                                    ft.FilledButton(
+                                        "Seleccionar archivo externo",
+                                        icon=ft.icons.Icons.ATTACH_FILE,
+                                        on_click=lambda e: page.run_task(_pick_externa, e),
+                                        visible="sync_externa" not in loading_pickers,
+                                    ),
+                                    loading_externa,
+                                ], spacing=8),
                             ],
                             spacing=12,
                         ),
@@ -322,6 +350,6 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     return cuerpo
 
 
-def crear_sync_view(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, file_pickers=None, rutas_seleccionadas: dict[str, str] | None = None) -> ft.Control:
+def crear_sync_view(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, file_pickers=None, rutas_seleccionadas: dict[str, str] | None = None, loading_pickers: set[str] | None = None) -> ft.Control:
     """Alias público para crear la vista de sincronización."""
-    return crear_vista(page, estado, on_archivo_seleccionado, file_pickers=file_pickers, rutas_seleccionadas=rutas_seleccionadas)
+    return crear_vista(page, estado, on_archivo_seleccionado, file_pickers=file_pickers, rutas_seleccionadas=rutas_seleccionadas, loading_pickers=loading_pickers)

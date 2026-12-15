@@ -15,7 +15,7 @@ from ui_theme_flet import (
 import services.clean_service as clean_service
 
 
-def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, file_pickers=None, rutas_seleccionadas: dict[str, str] | None = None) -> ft.Control:
+def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, file_pickers=None, rutas_seleccionadas: dict[str, str] | None = None, loading_pickers: set[str] | None = None) -> ft.Control:
     """Construye y devuelve la vista de limpieza extrema como ft.Control.
 
     Args:
@@ -27,6 +27,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
             si se omite, se crea uno nuevo para retrocompatibilidad con tests).
         rutas_seleccionadas: dict de rutas seleccionadas por módulo (opcional;
             para clean: "clean").
+        loading_pickers: set de claves de pickers que están cargando (opcional).
 
     Returns:
         ft.Control (ft.Column) con la vista completa de Clean.
@@ -41,17 +42,29 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     else:
         file_picker = ft.FilePicker()
 
+    loading_pickers = loading_pickers or set()
+
     txt_archivo = ft.Text(
         rutas_seleccionadas.get("clean") if rutas_seleccionadas else None
         or "Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE
     )
 
+    # Indicador de carga
+    loading = ft.ProgressRing(width=20, height=20, stroke_width=2, color=CLEAN, visible="clean" in loading_pickers)
+
     # Handler async para pick_files (Flet 1.1.4: pick_files es async)
     async def _pick_archivo(e):
+        loading_pickers.add("clean")
+        loading.visible = True
+        refrescar_vista()
         await file_picker.pick_files(
             allow_multiple=False,
             allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
         )
+
+    def refrescar_vista():
+        """Refresca la vista actual (llama a main.py para recrear)."""
+        page.update()
 
     # ------------------------------------------------------------------
     # Progreso y estado
@@ -59,10 +72,6 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     progreso = ft.ProgressBar(visible=False, value=0, color=CLEAN, bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST)
     txt_estado = ft.Text("Listo", size=13, color=ft.Colors.ON_SURFACE)
     txt_porcentaje = ft.Text("0%", size=12, color=ft.Colors.ON_SURFACE)
-
-    # ------------------------------------------------------------------
-    # Callbacks de FilePicker (serán asignados en _on_page_load)
-    # ------------------------------------------------------------------
 
     # ------------------------------------------------------------------
     # Acción: Limpiar
@@ -143,11 +152,15 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
             ft.Container(
                 content=ft.Column(
                     [
-                        ft.FilledButton(
-                            "Seleccionar archivo",
-                            icon=ft.icons.Icons.FOLDER,
-                            on_click=lambda e: page.run_task(_pick_archivo, e),
-                        ),
+                        ft.Row([
+                            ft.FilledButton(
+                                "Seleccionar archivo",
+                                icon=ft.icons.Icons.FOLDER,
+                                on_click=lambda e: page.run_task(_pick_archivo, e),
+                                visible="clean" not in loading_pickers,
+                            ),
+                            loading,
+                        ], spacing=8),
                         ft.Container(height=8),
                         txt_archivo,
                     ],
@@ -172,6 +185,6 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     return cuerpo
 
 
-def crear_clean_view(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, file_pickers=None, rutas_seleccionadas: dict[str, str] | None = None) -> ft.Control:
+def crear_clean_view(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, file_pickers=None, rutas_seleccionadas: dict[str, str] | None = None, loading_pickers: set[str] | None = None) -> ft.Control:
     """Alias público para crear la vista de limpieza extrema."""
-    return crear_vista(page, estado, on_archivo_seleccionado, file_pickers=file_pickers, rutas_seleccionadas=rutas_seleccionadas)
+    return crear_vista(page, estado, on_archivo_seleccionado, file_pickers=file_pickers, rutas_seleccionadas=rutas_seleccionadas, loading_pickers=loading_pickers)

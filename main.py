@@ -72,6 +72,8 @@ def main(page: ft.Page):
     # Diccionario compartido con las rutas seleccionadas. Las vistas leen
     # de aqui en lugar de reasignar on_result, evitando conflictos de listener.
     rutas_seleccionadas: dict[str, str] = {}
+    # Set de pickers que están cargando (diálogo abierto)
+    loading_pickers: set[str] = set()
 
     file_pickers = {
         "sync_nativa": ft.FilePicker(),
@@ -95,11 +97,16 @@ def main(page: ft.Page):
                     ruta = e.files[0].path
                     rutas_seleccionadas[clave] = ruta
                     on_archivo_seleccionado(ruta, tipo=clave)
+                # Limpiar estado de carga y refrescar vista actual
+                loading_pickers.discard(clave)
+                refrescar_vista_actual()
             except Exception as exc:
                 import traceback
 
                 traceback.print_exc()
                 print(f"[ERROR _on_pick_result/{clave}] {exc}")
+                loading_pickers.discard(clave)
+                refrescar_vista_actual()
 
         return handler
 
@@ -119,6 +126,18 @@ def main(page: ft.Page):
 
     contenido_actual = {"modulo": "sync"}
 
+    def refrescar_vista_actual():
+        """Refresca la vista actual con las rutas actualizadas."""
+        modulo = contenido_actual["modulo"]
+        creadora = VISTAS[modulo]
+        contenedor.content = creadora(
+            page, estado, on_archivo_seleccionado,
+            file_pickers=file_pickers,
+            rutas_seleccionadas=rutas_seleccionadas,
+            loading_pickers=loading_pickers,
+        )
+        page.update()
+
     def cambiar_vista(modulo: str):
         """Cambia la vista activa del modulo."""
         if modulo not in VISTAS:
@@ -130,13 +149,7 @@ def main(page: ft.Page):
         contenido_actual["modulo"] = modulo
         configurar_tema(page, modo_oscuro, modulo_activo=modulo)
         aplicar_colores_tema()
-        creadora = VISTAS[modulo]
-        contenedor.content = creadora(
-            page, estado, on_archivo_seleccionado,
-            file_pickers=file_pickers,
-            rutas_seleccionadas=rutas_seleccionadas,
-        )
-        page.update()
+        refrescar_vista_actual()
 
     # --- Colores segun tema ---------------------------------------------------
     COLOR_FONDO_OSCURO = "#2a2a2a"
@@ -277,6 +290,7 @@ def main(page: ft.Page):
             page, estado, on_archivo_seleccionado,
             file_pickers=file_pickers,
             rutas_seleccionadas=rutas_seleccionadas,
+            loading_pickers=loading_pickers,
         ),
         expand=True,
         padding=20,
