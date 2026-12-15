@@ -48,6 +48,19 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     txt_archivo_nativa = ft.Text(ruta_nativa_inicial or "Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
     txt_archivo_externa = ft.Text(ruta_externa_inicial or "Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
 
+    # Handlers async para pick_files (Flet 1.1.4: pick_files es async)
+    async def _pick_nativa(e):
+        await file_picker_nativa.pick_files(
+            allow_multiple=False,
+            allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
+        )
+
+    async def _pick_externa(e):
+        await file_picker_externa.pick_files(
+            allow_multiple=False,
+            allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
+        )
+
     hoja_nativa_dropdown = ft.Dropdown(
         label="Hoja (nativa)",
         options=[],
@@ -268,22 +281,12 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                                 ft.FilledButton(
                                     "Seleccionar archivo nativo",
                                     icon=ft.icons.Icons.FOLDER,
-                                    on_click=lambda _: page.run_task(
-                                        lambda: file_picker_nativa.pick_files(
-                                            allow_multiple=False,
-                                            allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
-                                        )
-                                    ),
+                                    on_click=lambda e: page.run_task(_pick_nativa, e),
                                 ),
                                 ft.FilledButton(
                                     "Seleccionar archivo externo",
                                     icon=ft.icons.Icons.ATTACH_FILE,
-                                    on_click=lambda _: page.run_task(
-                                        lambda: file_picker_externa.pick_files(
-                                            allow_multiple=False,
-                                            allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
-                                        )
-                                    ),
+                                    on_click=lambda e: page.run_task(_pick_externa, e),
                                 ),
                             ],
                             spacing=12,

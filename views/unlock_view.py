@@ -46,6 +46,13 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         or "Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE
     )
 
+    # Handler async para pick_files (Flet 1.1.4: pick_files es async)
+    async def _pick_archivo(e):
+        await file_picker.pick_files(
+            allow_multiple=False,
+            allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
+        )
+
     # ------------------------------------------------------------------
     # Progreso y estado
     # ------------------------------------------------------------------
@@ -148,12 +155,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                         ft.FilledButton(
                             "Seleccionar archivo objetivo",
                             icon=ft.icons.Icons.FOLDER,
-                            on_click=lambda _: page.run_task(
-                                lambda: file_picker.pick_files(
-                                    allow_multiple=False,
-                                    allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
-                                )
-                            ),
+                            on_click=lambda e: page.run_task(_pick_archivo, e),
                         ),
                         ft.Container(height=8),
                         txt_archivo,
