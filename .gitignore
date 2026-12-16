@@ -21,12 +21,7 @@ file_version_info.txt
 error.log
 
 # --- Archivos de Prueba (Generados por el script de test) ---
-TEST_*.xlsx
-PRUEBA_*.xlsx
-*_LIBERADO.xlsx
-*_LIMPIO.xlsx
-*_RESCATADO*.xlsx
-*_CONVERTIDO.xlsx
+tests/data/
 temp_*.xlsx
 # --- Preferencias locales de la app (generadas en runtime) ---
 preferences.json
