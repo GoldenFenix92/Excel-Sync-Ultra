@@ -316,7 +316,6 @@ def main(page: ft.Page):
             ft.Text("Formatos: .xlsx, .xlsm, .xltx, .xltm, .xls, .csv", size=12, color=ft.Colors.ON_SURFACE_VARIANT),
             ft.Container(expand=True),
         ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=0),
-        alignment=ft.alignment.center,
         expand=True,
     )
 
