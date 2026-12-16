@@ -99,50 +99,22 @@ def main(page: ft.Page):
     modulo_seleccionado: dict = {}  # {"modulo": str}
     loading_pickers: set[str] = set()
 
-    # Handlers de FilePickers de mÃ³dulos (centralizados)
-    def _crear_handler_modulo(clave: str):
-        def handler(e: ft.FilePickerResultEvent):
-            try:
-                if e.files and e.files[0].path:
-                    ruta = e.files[0].path
-                    modulo = modulo_seleccionado.get("modulo")
-                    if modulo:
-                        _guardar_ruta_modulo(modulo, clave, ruta)
-                    _refrescar_vista_modulo()
-                loading_pickers.discard(clave)
-                _refrescar_vista_modulo()
-            except Exception as exc:
-                import traceback
-                traceback.print_exc()
-                print(f"[ERROR handler modulo/{clave}] {exc}")
-                loading_pickers.discard(clave)
-                _refrescar_vista_modulo()
-        return handler
+    def _procesar_archivo_inicial(ruta: str, nombre: str):
+        archivo_inicial["ruta"] = ruta
+        archivo_inicial["nombre"] = nombre
+        _mostrar_dialogo_modulos()
 
-    for clave, picker in file_pickers_modulos.items():
-        picker.on_result = _crear_handler_modulo(clave)
-
-    # Handler inicial
+    # Handler de respaldo si se dispara on_result
     def _on_archivo_inicial_seleccionado(e: ft.FilePickerResultEvent):
         try:
             if e.files and e.files[0].path:
-                archivo_inicial["ruta"] = e.files[0].path
-                archivo_inicial["nombre"] = e.files[0].name
-                print("[DEBUG] Archivo seleccionado: " + archivo_inicial["nombre"])
-                _mostrar_dialogo_modulos()
-            else:
-                print("[DEBUG] No se selecciono archivo (cancelado)")
+                _procesar_archivo_inicial(e.files[0].path, e.files[0].name)
         except Exception as ex:
             import traceback
             traceback.print_exc()
             print("[ERROR _on_archivo_inicial_seleccionado] " + str(ex))
-        page.update()
 
     file_picker_inicial.on_result = _on_archivo_inicial_seleccionado
-
-    def _guardar_ruta_modulo(modulo: str, clave: str, ruta: str):
-        # Las vistas leen directo del archivo_inicial o estado
-        pass
 
     def _refrescar_vista_modulo():
         modulo = modulo_seleccionado.get("modulo")
@@ -151,12 +123,14 @@ def main(page: ft.Page):
             contenedor_modulo.content = creadora(
                 page, estado, None,
                 file_pickers=file_pickers_modulos,
-                archivo_inicial=archivo_inicial if modulo == "sync" else None,
+                archivo_inicial=dict(archivo_inicial) if archivo_inicial.get("ruta") else None,
                 loading_pickers=loading_pickers,
             )
             page.update()
 
     def _mostrar_dialogo_modulos():
+        color_secundario = "#8b949e" if modo_oscuro else "#6e7681"
+
         def _on_modulo_click(modulo: str):
             dlg_modulos.open = False
             page.update()
@@ -170,11 +144,11 @@ def main(page: ft.Page):
                     content=ft.Row([
                         ft.Icon(ICONOS[key], color=color, size=24),
                         ft.Column([
-                            ft.Text(nombre, weight=ft.FontWeight.BOLD, size=16, color=ft.Colors.ON_SURFACE),
-                            ft.Text(DESCRIPCIONES_MODULOS[key], size=12, color=COLOR_TEXTO_VAR),
-                        ], spacing=2, tight=True),
-                    ], spacing=16),
-                    padding=16,
+                            ft.Text(nombre, weight=ft.FontWeight.BOLD, size=15, color=ft.Colors.ON_SURFACE),
+                            ft.Text(DESCRIPCIONES_MODULOS[key], size=12, color=color_secundario),
+                        ], spacing=2, tight=True, expand=True),
+                    ], spacing=14),
+                    padding=14,
                     border_radius=12,
                     bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
                     border=ft.Border.all(1, ft.Colors.GREY_700),
@@ -187,9 +161,9 @@ def main(page: ft.Page):
         dlg_modulos = ft.AlertDialog(
             modal=True,
             title=ft.Row([
-                ft.Icon(ft.icons.Icons.FILE_OPEN, color=ft.Colors.PRIMARY, size=28),
-                ft.Text("Archivo seleccionado:", size=18, weight=ft.FontWeight.BOLD),
-            ], spacing=12),
+                ft.Icon(ft.icons.Icons.FILE_OPEN, color=ft.Colors.PRIMARY, size=26),
+                ft.Text("Archivo seleccionado", size=18, weight=ft.FontWeight.BOLD),
+            ], spacing=10),
             content=ft.Container(
                 content=ft.Column([
                     ft.Container(
@@ -202,11 +176,11 @@ def main(page: ft.Page):
                         border_radius=8,
                         border=ft.Border.all(1, ft.Colors.GREY_700),
                     ),
-                    ft.Text("Â¿QuÃ© deseas hacer con este archivo?", size=16, weight=ft.FontWeight.W_500),
-                    ft.Column(botones, spacing=10, scroll=ft.ScrollMode.AUTO),
-                ], spacing=16, tight=True),
+                    ft.Text("¿Qué deseas hacer con este archivo?", size=15, weight=ft.FontWeight.W_500),
+                    ft.Column(botones, spacing=10, scroll=ft.ScrollMode.AUTO, expand=True),
+                ], spacing=12),
                 width=420,
-                height=480,
+                height=380,
             ),
             actions=[
                 ft.TextButton("Cancelar", on_click=lambda e: _cerrar_dialogo_modulos(dlg_modulos)),
@@ -214,10 +188,8 @@ def main(page: ft.Page):
             actions_alignment=ft.MainAxisAlignment.END,
         )
 
-        # Use traditional dialog API for compatibility
-        page.dialog = dlg_modulos
-        dlg_modulos.open = True
-        page.update()
+        # En Flet 1.1.4 el API oficial de dialogos es page.show_dialog()
+        page.show_dialog(dlg_modulos)
 
     def _cerrar_dialogo_modulos(dlg):
         dlg.open = False
@@ -307,13 +279,27 @@ def main(page: ft.Page):
         estado.mostrar_mensaje("Tema oscuro" if modo_oscuro else "Tema claro", tipo="info")
 
     # --- Vista Inicial (selector de archivo) ---
-    # Handler async para file_picker_inicial (pick_files es async en Flet 1.1.4)
+    # En Flet 1.1.4, pick_files() es async y retorna list[FilePickerFile] directamente
     async def _pick_inicial(e):
-        await file_picker_inicial.pick_files(
-            allow_multiple=False,
-            allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "xls", "csv"],
-            dialog_title="Seleccionar archivo Excel",
-        )
+        try:
+            files = await file_picker_inicial.pick_files(
+                allow_multiple=False,
+                file_type=ft.FilePickerFileType.CUSTOM,
+                allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "xls", "csv"],
+                dialog_title="Seleccionar archivo Excel",
+            )
+            if files and files[0].path:
+                _procesar_archivo_inicial(files[0].path, files[0].name)
+            elif files and files[0].name:
+                estado.mostrar_mensaje(
+                    "No se pudo obtener la ruta local del archivo seleccionado.",
+                    tipo="advertencia",
+                )
+        except Exception as ex:
+            import traceback
+            traceback.print_exc()
+            print(f"[ERROR _pick_inicial] {ex}")
+            estado.mostrar_mensaje(f"Error al seleccionar archivo: {ex}", tipo="error")
 
     btn_seleccionar = ft.FilledButton(
         "Seleccionar archivo Excel",
@@ -359,8 +345,8 @@ def main(page: ft.Page):
     # --- Layout principal ---
     columna_principal = ft.Column([
         header,
-        ft.Container(content=contenedor_inicial, expand=True),
-        ft.Container(content=contenedor_modulo, expand=True),
+        contenedor_inicial,
+        contenedor_modulo,
     ], expand=True, spacing=0)
 
     page.add(columna_principal)

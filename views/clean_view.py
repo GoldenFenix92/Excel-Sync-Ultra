@@ -32,20 +32,43 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     ruta_archivo = archivo_inicial["ruta"] if archivo_inicial else ""
     archivo_nombre = archivo_inicial["nombre"] if archivo_inicial else ""
 
-    txt_archivo = ft.Text(archivo_nombre or "Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
+    txt_archivo = ft.Text(archivo_nombre, expand=True, size=14)
+    archivo_card = ft.Container(
+        content=ft.Row([
+            ft.Icon(ft.icons.Icons.INSERT_DRIVE_FILE, color=CLEAN),
+            txt_archivo,
+        ], spacing=12),
+        padding=12,
+        bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
+        border_radius=8,
+        border=ft.Border.all(1, ft.Colors.GREY_700),
+        visible=bool(archivo_nombre),
+    )
 
     # Indicador de carga
     loading = ft.ProgressRing(width=20, height=20, stroke_width=2, color=CLEAN, visible="clean" in loading_pickers)
 
-    # Handler async para pick_files
+    # Handler async para pick_files (Flet 1.1.4 retorna list[FilePickerFile])
     async def _pick_archivo(e):
+        nonlocal ruta_archivo, archivo_nombre
         loading_pickers.add("clean")
         loading.visible = True
         page.update()
-        await file_picker.pick_files(
-            allow_multiple=False,
-            allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
-        )
+        try:
+            files = await file_picker.pick_files(
+                allow_multiple=False,
+                file_type=ft.FilePickerFileType.CUSTOM,
+                allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"],
+            )
+            if files and files[0].path:
+                ruta_archivo = files[0].path
+                archivo_nombre = files[0].name
+                txt_archivo.value = archivo_nombre
+                archivo_card.visible = True
+        finally:
+            loading_pickers.discard("clean")
+            loading.visible = False
+            page.update()
 
     # ------------------------------------------------------------------
     # Progreso y estado
@@ -135,17 +158,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                             loading,
                         ], spacing=8),
                         ft.Container(height=8),
-                        ft.Container(
-                            content=ft.Row([
-                                ft.Icon(ft.icons.Icons.INSERT_DRIVE_FILE, color=CLEAN),
-                                ft.Text(archivo_nombre, expand=True, size=14),
-                            ], spacing=12),
-                            padding=12,
-                            bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
-                            border_radius=8,
-                            border=ft.Border.all(1, ft.Colors.GREY_700),
-                            visible=bool(archivo_nombre),
-                        ),
+                        archivo_card,
                     ],
                     spacing=4,
                 ),

@@ -48,9 +48,16 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     archivo_nombre_nativa = ""
     archivo_nombre_externa = ""
 
-    # Si hay archivo inicial, preguntar dónde colocarlo
-    if archivo_inicial and archivo_inicial.get("ruta"):
-        _mostrar_dialogo_origen_externo(archivo_inicial)
+    # ------------------------------------------------------------------
+    # Textos de archivos seleccionados
+    # ------------------------------------------------------------------
+    txt_archivo_nativa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
+    txt_archivo_externa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
+
+    def _actualizar_textos_archivos():
+        txt_archivo_nativa.value = archivo_nombre_nativa or "Ningún archivo seleccionado (origen nativo)"
+        txt_archivo_externa.value = archivo_nombre_externa or "Ningún archivo seleccionado (fuente externa)"
+        page.update()
 
     def _mostrar_dialogo_origen_externo(archivo: dict):
         """Diálogo para elegir si el archivo es Origen (nativa) o Externo."""
@@ -81,60 +88,73 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                     ft.Row([
                         ft.FilledButton(
                             "ORIGEN (nativa)",
-                            icon=ft.icons.Icons.DATABASE,
+                            icon=ft.icons.Icons.STORAGE,
                             style=ft.ButtonStyle(bgcolor=SYNC, color=obtener_color_texto_boton("sync")),
                             on_click=lambda _: _on_eleccion(True),
-                            width=180,
+                            width=170,
                         ),
                         ft.FilledButton(
                             "EXTERNO (fuente)",
                             icon=ft.icons.Icons.CLOUD_DOWNLOAD,
                             style=ft.ButtonStyle(bgcolor=ft.Colors.PRIMARY_CONTAINER, color=ft.Colors.ON_PRIMARY_CONTAINER),
                             on_click=lambda _: _on_eleccion(False),
-                            width=180,
+                            width=170,
                         ),
-                    ], spacing=16, alignment=ft.MainAxisAlignment.CENTER),
+                    ], spacing=12, alignment=ft.MainAxisAlignment.CENTER, wrap=True),
                 ], tight=True),
                 width=400,
             ),
         )
-        page.open(dlg_origen)
-
-    # ------------------------------------------------------------------
-    # Textos de archivos seleccionados
-    # ------------------------------------------------------------------
-    txt_archivo_nativa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
-    txt_archivo_externa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
-
-    def _actualizar_textos_archivos():
-        txt_archivo_nativa.value = archivo_nombre_nativa or f"Ningún archivo seleccionado (origen nativo)"
-        txt_archivo_externa.value = archivo_nombre_externa or f"Ningún archivo seleccionado (fuente externa)"
-        page.update()
+        page.show_dialog(dlg_origen)
 
     _actualizar_textos_archivos()
+
+    # Si hay archivo inicial, preguntar dónde colocarlo
+    if archivo_inicial and archivo_inicial.get("ruta"):
+        _mostrar_dialogo_origen_externo(archivo_inicial)
 
     # Indicadores de carga
     loading_nativa = ft.ProgressRing(width=20, height=20, stroke_width=2, color=SYNC, visible="sync_nativa" in loading_pickers)
     loading_externa = ft.ProgressRing(width=20, height=20, stroke_width=2, color=SYNC, visible="sync_externa" in loading_pickers)
 
-    # Handlers async para pick_files
+    # Handlers async para pick_files (Flet 1.1.4 retorna list[FilePickerFile])
     async def _pick_nativa(e):
+        nonlocal ruta_nativa, archivo_nombre_nativa
         loading_pickers.add("sync_nativa")
         loading_nativa.visible = True
         page.update()
-        await file_picker_nativa.pick_files(
-            allow_multiple=False,
-            allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
-        )
+        try:
+            files = await file_picker_nativa.pick_files(
+                allow_multiple=False,
+                file_type=ft.FilePickerFileType.CUSTOM,
+                allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"],
+            )
+            if files and files[0].path:
+                ruta_nativa = files[0].path
+                archivo_nombre_nativa = files[0].name
+        finally:
+            loading_pickers.discard("sync_nativa")
+            loading_nativa.visible = False
+            _actualizar_textos_archivos()
 
     async def _pick_externa(e):
+        nonlocal ruta_externa, archivo_nombre_externa
         loading_pickers.add("sync_externa")
         loading_externa.visible = True
         page.update()
-        await file_picker_externa.pick_files(
-            allow_multiple=False,
-            allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"]
-        )
+        try:
+            files = await file_picker_externa.pick_files(
+                allow_multiple=False,
+                file_type=ft.FilePickerFileType.CUSTOM,
+                allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "csv"],
+            )
+            if files and files[0].path:
+                ruta_externa = files[0].path
+                archivo_nombre_externa = files[0].name
+        finally:
+            loading_pickers.discard("sync_externa")
+            loading_externa.visible = False
+            _actualizar_textos_archivos()
 
     # ------------------------------------------------------------------
     # Configuración (dropdowns se llenarán al cargar archivos)
