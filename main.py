@@ -1,14 +1,14 @@
 """Entrypoint Flet ExcelSync Ultra Suite v3.0.
 
 Flujo:
-1. Pantalla inicial: selector de archivo único.
-2. Al seleccionar archivo → diálogo para elegir módulo (5 opciones).
-3. Al elegir módulo → navega a la vista del módulo con archivo pre-cargado.
-4. Sync: pregunta "¿Origen o Externo?" → coloca en slot correspondiente → espera el otro archivo.
+1. Pantalla inicial: selector de archivo Ãºnico.
+2. Al seleccionar archivo â†’ diÃ¡logo para elegir mÃ³dulo (5 opciones).
+3. Al elegir mÃ³dulo â†’ navega a la vista del mÃ³dulo con archivo pre-cargado.
+4. Sync: pregunta "Â¿Origen o Externo?" â†’ coloca en slot correspondiente â†’ espera el otro archivo.
 
 Los FilePicker son servicios creados UNA SOLA VEZ y registrados
 automaticamente por Flet 1.1.4 (Service.__post_init__ -> page._services).
-Nunca se añaden a page.overlay: eso causa "Unknown control: FilePicker".
+Nunca se aÃ±aden a page.overlay: eso causa "Unknown control: FilePicker".
 """
 
 import flet as ft
@@ -31,20 +31,20 @@ ICONOS = {
 
 # Nombres de modulo
 NOMBRES_MODULOS = {
-    "sync": "Sincronización",
+    "sync": "SincronizaciÃ³n",
     "unlock": "Liberar protecciones",
     "clean": "Limpieza extrema",
-    "repair": "Recuperación y reparación",
-    "audit": "Auditoría de fórmulas",
+    "repair": "RecuperaciÃ³n y reparaciÃ³n",
+    "audit": "AuditorÃ­a de fÃ³rmulas",
 }
 
-# Descripciones cortas para el diálogo de selección
+# Descripciones cortas para el diÃ¡logo de selecciÃ³n
 DESCRIPCIONES_MODULOS = {
-    "sync": "Actualiza datos de hoja externa → hoja nativa (requiere 2 archivos)",
+    "sync": "Actualiza datos de hoja externa â†’ hoja nativa (requiere 2 archivos)",
     "unlock": "Elimina protecciones de hoja y libro (.xlsx)",
     "clean": "Optimiza peso y elimina rangos fantasma (.xlsx)",
     "repair": "Rescata datos de corruptos o convierte a XLSX moderno",
-    "audit": "Detecta errores de fórmulas y vínculos rotos",
+    "audit": "Detecta errores de fÃ³rmulas y vÃ­nculos rotos",
 }
 
 TITULO_APP = "ExcelSync Ultra Suite v3.0"
@@ -62,7 +62,7 @@ VISTAS = {
 def main(page: ft.Page):
     page.title = TITULO_APP
     page.window_centered = True
-    # Tamaño reducido: ~mitad del original (850x750 -> 480x600)
+    # TamaÃ±o reducido: ~mitad del original (850x750 -> 480x600)
     page.window_width = 480
     page.window_height = 600
     page.window_icon = "logo.ico"
@@ -74,11 +74,11 @@ def main(page: ft.Page):
     modo_oscuro = bool(estado.leer_preferencia("tema_oscuro", True))
     page.theme_mode = ft.ThemeMode.DARK if modo_oscuro else ft.ThemeMode.LIGHT
 
-    # Constantes de color según modo
+    # Constantes de color segÃºn modo
     COLOR_TEXTO_VAR = "#8b949e" if modo_oscuro else "#6e7681"
 
     # ------------------------------------------------------------------
-    # FilePickers de los módulos (servicios, se auto-registran al instanciarse)
+    # FilePickers de los mÃ³dulos (servicios, se auto-registran al instanciarse)
     # IMPORTANTE: Crear ANTES de cualquier uso
     # ------------------------------------------------------------------
     file_pickers_modulos = {
@@ -91,7 +91,7 @@ def main(page: ft.Page):
     }
 
     # FilePicker inicial: es un Service, se auto-registra al instanciarse
-    # (NO se añade a page.overlay)
+    # (NO se aÃ±ade a page.overlay)
     file_picker_inicial = ft.FilePicker()
 
     # Estado compartido
@@ -99,7 +99,7 @@ def main(page: ft.Page):
     modulo_seleccionado: dict = {}  # {"modulo": str}
     loading_pickers: set[str] = set()
 
-    # Handlers de FilePickers de módulos (centralizados)
+    # Handlers de FilePickers de mÃ³dulos (centralizados)
     def _crear_handler_modulo(clave: str):
         def handler(e: ft.FilePickerResultEvent):
             try:
@@ -124,10 +124,18 @@ def main(page: ft.Page):
 
     # Handler inicial
     def _on_archivo_inicial_seleccionado(e: ft.FilePickerResultEvent):
-        if e.files and e.files[0].path:
-            archivo_inicial["ruta"] = e.files[0].path
-            archivo_inicial["nombre"] = e.files[0].name
-            _mostrar_dialogo_modulos()
+        try:
+            if e.files and e.files[0].path:
+                archivo_inicial["ruta"] = e.files[0].path
+                archivo_inicial["nombre"] = e.files[0].name
+                print("[DEBUG] Archivo seleccionado: " + archivo_inicial["nombre"])
+                _mostrar_dialogo_modulos()
+            else:
+                print("[DEBUG] No se selecciono archivo (cancelado)")
+        except Exception as ex:
+            import traceback
+            traceback.print_exc()
+            print("[ERROR _on_archivo_inicial_seleccionado] " + str(ex))
         page.update()
 
     file_picker_inicial.on_result = _on_archivo_inicial_seleccionado
@@ -194,7 +202,7 @@ def main(page: ft.Page):
                         border_radius=8,
                         border=ft.Border.all(1, ft.Colors.GREY_700),
                     ),
-                    ft.Text("¿Qué deseas hacer con este archivo?", size=16, weight=ft.FontWeight.W_500),
+                    ft.Text("Â¿QuÃ© deseas hacer con este archivo?", size=16, weight=ft.FontWeight.W_500),
                     ft.Column(botones, spacing=10, scroll=ft.ScrollMode.AUTO),
                 ], spacing=16, tight=True),
                 width=420,
@@ -206,7 +214,10 @@ def main(page: ft.Page):
             actions_alignment=ft.MainAxisAlignment.END,
         )
 
-        page.open(dlg_modulos)
+        # Use traditional dialog API for compatibility
+        page.dialog = dlg_modulos
+        dlg_modulos.open = True
+        page.update()
 
     def _cerrar_dialogo_modulos(dlg):
         dlg.open = False
@@ -233,7 +244,7 @@ def main(page: ft.Page):
         page.update()
 
     def _actualizar_header_modulo(modulo: str):
-        txt_titulo.value = f"{NOMBRES_MODULOS[modulo]} — {archivo_inicial.get('nombre', '')}"
+        txt_titulo.value = f"{NOMBRES_MODULOS[modulo]} â€” {archivo_inicial.get('nombre', '')}"
         btn_volver.visible = True
         btn_tema.visible = True
         page.update()
@@ -251,7 +262,7 @@ def main(page: ft.Page):
         page.bgcolor = COLOR_FONDO_OSCURO if es_oscuro else COLOR_FONDO_CLARO
         header.bgcolor = COLOR_HEADER_OSCURO if es_oscuro else COLOR_HEADER_CLARO
         txt_titulo.color = COLOR_TEXTO_OSCURO if es_oscuro else COLOR_TEXTO_CLARO
-        # Actualizar el color del texto bajo el icono según modo
+        # Actualizar el color del texto bajo el icono segÃºn modo
         for t in _todos_textos_inicial:
             t.color = COLOR_TEXTO_OSCURO if es_oscuro else COLOR_TEXTO_CLARO
         page.update()
@@ -296,6 +307,14 @@ def main(page: ft.Page):
         estado.mostrar_mensaje("Tema oscuro" if modo_oscuro else "Tema claro", tipo="info")
 
     # --- Vista Inicial (selector de archivo) ---
+    # Handler async para file_picker_inicial (pick_files es async en Flet 1.1.4)
+    async def _pick_inicial(e):
+        await file_picker_inicial.pick_files(
+            allow_multiple=False,
+            allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "xls", "csv"],
+            dialog_title="Seleccionar archivo Excel",
+        )
+
     btn_seleccionar = ft.FilledButton(
         "Seleccionar archivo Excel",
         icon=ft.icons.Icons.FOLDER_OPEN,
@@ -303,11 +322,7 @@ def main(page: ft.Page):
             padding=ft.Padding.symmetric(horizontal=24, vertical=14),
             text_style=ft.TextStyle(size=15, weight=ft.FontWeight.W_500),
         ),
-        on_click=lambda _: file_picker_inicial.pick_files(
-            allow_multiple=False,
-            allowed_extensions=["xlsx", "xlsm", "xltx", "xltm", "xls", "csv"],
-            dialog_title="Seleccionar archivo Excel",
-        ),
+        on_click=lambda e: page.run_task(_pick_inicial, e),
     )
 
     # Textos de la pantalla inicial (se actualizan al cambiar tema)
@@ -333,7 +348,7 @@ def main(page: ft.Page):
         padding=20,
     )
 
-    # --- Contenedor del módulo activo ---
+    # --- Contenedor del mÃ³dulo activo ---
     contenedor_modulo = ft.Container(
         content=ft.Text(""),
         expand=True,
