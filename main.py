@@ -74,6 +74,9 @@ def main(page: ft.Page):
     modo_oscuro = bool(estado.leer_preferencia("tema_oscuro", True))
     page.theme_mode = ft.ThemeMode.DARK if modo_oscuro else ft.ThemeMode.LIGHT
 
+    # Constantes de color según modo
+    COLOR_TEXTO_VAR = "#8b949e" if modo_oscuro else "#6e7681"
+
     # ------------------------------------------------------------------
     # FilePickers de los módulos (servicios, se auto-registran al instanciarse)
     # IMPORTANTE: Crear ANTES de cualquier uso
@@ -160,7 +163,7 @@ def main(page: ft.Page):
                         ft.Icon(ICONOS[key], color=color, size=24),
                         ft.Column([
                             ft.Text(nombre, weight=ft.FontWeight.BOLD, size=16, color=ft.Colors.ON_SURFACE),
-                            ft.Text(DESCRIPCIONES_MODULOS[key], size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                            ft.Text(DESCRIPCIONES_MODULOS[key], size=12, color=COLOR_TEXTO_VAR),
                         ], spacing=2, tight=True),
                     ], spacing=16),
                     padding=16,
@@ -213,7 +216,6 @@ def main(page: ft.Page):
         modulo_seleccionado["modulo"] = modulo
         contenedor_inicial.visible = False
         contenedor_modulo.visible = True
-        _refreshar = None
         _refrescar_vista_modulo()
         _actualizar_header_modulo(modulo)
 
@@ -249,7 +251,13 @@ def main(page: ft.Page):
         page.bgcolor = COLOR_FONDO_OSCURO if es_oscuro else COLOR_FONDO_CLARO
         header.bgcolor = COLOR_HEADER_OSCURO if es_oscuro else COLOR_HEADER_CLARO
         txt_titulo.color = COLOR_TEXTO_OSCURO if es_oscuro else COLOR_TEXTO_CLARO
+        # Actualizar el color del texto bajo el icono según modo
+        for t in _todos_textos_inicial:
+            t.color = COLOR_TEXTO_OSCURO if es_oscuro else COLOR_TEXTO_CLARO
         page.update()
+
+    # Guardar referencias a los textos de la pantalla inicial
+    _todos_textos_inicial: list = []
 
     # --- Header ---
     btn_volver = ft.IconButton(
@@ -302,17 +310,22 @@ def main(page: ft.Page):
         ),
     )
 
+    # Textos de la pantalla inicial (se actualizan al cambiar tema)
+    txt_subtitulo = ft.Text("Selecciona un archivo para comenzar", size=14, color=COLOR_TEXTO_VAR)
+    txt_formatos = ft.Text("Formatos: .xlsx, .xlsm, .xltx, .xltm, .xls, .csv", size=11, color=COLOR_TEXTO_VAR)
+    _todos_textos_inicial = [txt_subtitulo, txt_formatos]
+
     contenedor_inicial = ft.Container(
         content=ft.Column([
             ft.Container(expand=True),
             ft.Icon(ft.icons.Icons.TABLE_CHART, size=64, color=ft.Colors.PRIMARY),
             ft.Container(height=16),
             ft.Text("ExcelSync Ultra Suite", size=26, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
-            ft.Text("Selecciona un archivo para comenzar", size=14, color=ft.Colors.ON_SURFACE_VARIANT),
+            txt_subtitulo,
             ft.Container(height=24),
             btn_seleccionar,
             ft.Container(height=12),
-            ft.Text("Formatos: .xlsx, .xlsm, .xltx, .xltm, .xls, .csv", size=11, color=ft.Colors.ON_SURFACE_VARIANT),
+            txt_formatos,
             ft.Container(expand=True),
         ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=0),
         expand=True,
