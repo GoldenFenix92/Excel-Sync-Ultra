@@ -313,14 +313,15 @@ def main(page: ft.Page):
     # Textos de la pantalla inicial (se actualizan al cambiar tema)
     txt_subtitulo = ft.Text("Selecciona un archivo para comenzar", size=14, color=COLOR_TEXTO_VAR)
     txt_formatos = ft.Text("Formatos: .xlsx, .xlsm, .xltx, .xltm, .xls, .csv", size=11, color=COLOR_TEXTO_VAR)
-    _todos_textos_inicial = [txt_subtitulo, txt_formatos]
+    txt_titulo_app = ft.Text("ExcelSync Ultra Suite", size=26, weight=ft.FontWeight.BOLD, color=COLOR_TEXTO_VAR)
+    _todos_textos_inicial = [txt_subtitulo, txt_formatos, txt_titulo_app]
 
     contenedor_inicial = ft.Container(
         content=ft.Column([
             ft.Container(expand=True),
             ft.Icon(ft.icons.Icons.TABLE_CHART, size=64, color=ft.Colors.PRIMARY),
             ft.Container(height=16),
-            ft.Text("ExcelSync Ultra Suite", size=26, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
+            txt_titulo_app,
             txt_subtitulo,
             ft.Container(height=24),
             btn_seleccionar,
