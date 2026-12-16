@@ -1,96 +1,74 @@
-# AGENTS.md - ExcelSync Ultra v3.0
+# AGENTS.md - ExcelSync Ultra v3.1.0
 
-## Protocolo de Operacion (Orquestador)
-- **Investigacion**: priorizar fuentes ejecutables (config, scripts, tests) sobre prosa.
-- **Flujo**: `Analisis -> Pre-Flight -> Planificacion (TODO) -> Implementacion -> Post-Flight -> Commit`.
-- **Puertas obligatorias**: ninguna tarea inicia sin pre-flight ni termina sin post-flight
-  (`.agents/rules/task-verification.md`).
-- **Cambios**: prohibido modificar datos originales; generar siempre archivos de salida nuevos.
-- **Comunicacion**: respuestas concisas, directas, en espanol y sin preambulos.
-- **Git**: commit por cambio verificado. `push` automatico solo al acumular **5 commits
-  locales**; con menos, prohibido sin autorizacion explicita del usuario
-  (`.agents/rules/git-workflow.md`).
-- **Bucles**: tras **10 intentos fallidos** sobre el mismo problema, detenerse y cambiar de
-  modelo entregando el contexto acumulado (`.agents/rules/infinite-loop-prevention.md`).
-- **Autodelegacion**: deshabilitada. El agente ejecuta las tareas directamente.
+Suite de escritorio Python + Flet 1.1.4 para manipular libros Excel (sync, unlock, clean, repair, audit).
 
-## Puertas de Verificacion por Tarea
+## Estado real del repositorio (verificar antes de asumir)
 
-### Pre-Flight (antes de tocar nada)
-1. Leer `AGENTS.md` y las reglas de `.agents/rules/`.
-2. `git status --short`, `git log --oneline -5` y
-   `git rev-list --count origin/main..HEAD`; anotar commits locales pendientes.
-3. Confirmar que los archivos a modificar son editables (ver seccion siguiente).
-4. Clasificar la tarea y determinar el alcance (no hay autodelegacion).
-5. Escribir un TODO con criterios de exito verificables.
-6. Baseline: `python -m pytest tests/ -q` y anotar el resultado inicial.
-
-### Post-Flight (antes de commitear y reportar)
-1. `git diff --stat` y `git diff` limitados al alcance aprobado; cero cambios colaterales.
-2. `python -m pytest tests/ -q` -> **0 errores y 0 fallos**.
-3. `python -m compileall -q <archivos>` o smoke import de lo modificado.
-4. Si el cambio es visual o de arranque: `python main_flet.py` inicia sin traceback y se
-   confirma la revision visual.
-5. Sin emojis decorativos, imports/variables sin usar, secretos ni rutas absolutas personales.
-6. Verificar que solo se generaron archivos de salida nuevos (datos originales intactos).
-7. Commit convencional en espanol; `push` solo si se alcanzo el umbral de 5 commits.
-8. Reporte final: combo/subagente usado, failover aplicado, tests, archivos, hash del commit
-   y riesgo residual.
-
-Cualquier fallo en los pasos 1-8 bloquea el commit y obliga a corregir o re-delegar con el
-contexto acumulado. Detalle completo: `.agents/rules/task-verification.md`.
-
-
-
-## Core Architecture
-- **Tipo**: aplicacion de escritorio Python. UI nueva en **Flet 1.1.4**; UI legado en
-  `ttkbootstrap 2.0`.
-- **Entrypoint activo**: `main_flet.py` (NavigationRail con 5 modulos, toggle claro/oscuro).
-- **Entrypoint legacy**: `main.py` (ttkbootstrap).
-- **Patron**: UI/logica separadas. La logica de negocio (`*_logic.py`) es intocable.
-- **Vistas Flet**: `views/<modulo>_view.py` (`crear_<modulo>_view`).
+- **Entrypoint activo**: `main.py` (Flet 1.1.4). No existe `main_flet.py`. `README.md` y el AGENTS.md previo están desactualizados al decir lo contrario.
+- `ExcelSync Ultra.spec` apunta a `main.py`.
+- **Módulos**: `sync`, `unlock`, `clean`, `repair`, `audit`. Cada uno tiene `views/<modulo>_view.py` con `crear_<modulo_ view(...)` y `*_logic.py` (intocable).
 - **Servicios**: `services/<modulo>_service.py` (adaptadores; no modificar).
-- **Modulos**: `sync`, `unlock`, `clean`, `repair`, `audit`.
+- **Versión fuente de verdad**: `package.json` (SemVer). Prohibido hardcodear versiones.
 
-## Archivos Editables vs Protegidos
-**Editables**
-- `main_flet.py`, `ui_theme_flet.py`, `views/*.py`
-- `.agents/**`, `.opencode/**`, `AGENTS.md`, `opencode.jsonc`, documentacion
+## Comandos de desarrollo
 
-**Protegidos (solo lectura)**
-- `*_logic.py`, `main.py`, `ui_theme.py`, `services/*_service.py`
-- `styles.json`, archivos de entrada del usuario y datos originales
+| Acción | Comando |
+|--------|---------|
+| Ejecutar UI | `python main.py` |
+| Tests | `python -m pytest tests/ -q` |
+| Compilar | `pyinstaller "ExcelSync Ultra.spec"` |
+| Instalar deps | `pip install -r requirements.txt` |
+| Sintaxis | `python -m compileall -q <archivo>` |
 
-## Developer Commands
-- Ejecutar UI Flet: `python main_flet.py`
-- Ejecutar UI legacy: `python main.py`
-- Tests: `python -m pytest tests/ -q`
-- Build: `pyinstaller "ExcelSync Ultra.spec"`
-- Datos de prueba: `python generador_test.py`
+Nota: `tests/` tiene 30 passing y 1 fallo preexistente (`tests/data/sync_test_destino.xlsx` no existe en el repo; es un dato de prueba ausente, no atribuir a cambios nuevos).
 
-## Convenciones UI (Flet 1.1.4)
-- Iconos: `ft.icons.Icons.<NOMBRE>` (no `ft.icons.<NOMBRE>`).
-- Botones: `ft.FilledButton("Texto", ...)`; `text=` no es valido.
-- Bordes: `ft.Border.all(...)`; padding: `ft.Padding.symmetric(...)`.
-- Colores: `ft.Colors.*`; no usar `SURFACE_VARIANT` ni `OUTLINE_VARIANT`.
-- `FilePicker` es un **Service**: `file_picker = ft.FilePicker()` al inicio de la vista.
-  Nunca `page.overlay.append(file_picker)`.
-- NavigationRail: `selected_label_text_style` (no `selected_label_style`).
-- Colores por modulo: sync `#3498db`, unlock `#e67e22`, clean `#2ecc71`,
-  repair `#e74c3c`, audit `#9b59b6`.
-- Tema oscuro: rail `#2a2a2a`, header `#333333`, texto `#eeeeee`.
-  Tema claro: rail `#f0f0f0`, header `#ffffff`, texto `#222222`.
-- Legado ttkbootstrap: usar `bootstyle` por modulo; `ttk.Button` no acepta `font=`.
+## Qué NO tocar (archivos protegidos)
 
-## Skills (OpenCode)
-Descubiertos desde `.opencode/skills/<id>/SKILL.md`:
-- `frontend-design` - UI Flet/ttkbootstrap.
-- `brand-guidelines` - identidad visual y paleta.
-- `pdf` - extraccion, union, division, OCR de PDFs.
-- `security-audit` - auditoria de seguridad del repositorio.
-- `code-review` - revision de cambios antes de commitear.
-- `diagnosing-bugs` - diagnostico de errores concretos.
-- `setup-pre-commit` - hooks de pre-commit.
-- `git-guardrails` - flujo de commits y proteccion de rama main.
+- `*_logic.py`
+- `services/*_service.py`
+- `styles.json`
+- `main.py` (salvo autorización explícita del usuario; es el entrypoint único)
+- Datos originales del usuario y archivos de entrada
 
+## Reglas críticas de Flet 1.1.4 (evitan errores recurrentes)
 
+1. **FilePicker es un Service**: `ft.FilePicker()` se auto-registra al instanciarse. **Nunca** `page.overlay.append(file_picker)` → causa `Unknown control: FilePicker` y `TimeoutException` en `pick_files`.
+2. **`page.open(dialog)` NO existe** en Flet 1.1.4. Usar la API tradicional:
+   ```python
+   page.dialog = dlg_modulos
+   dlg_modulos.open = True
+   page.update()
+   ```
+3. **`pick_files` es async**: envolver siempre en `page.run_task(_handler, e)`.
+4. **Registrar FilePickers antes de usarlos**: llamar `page.update()` justo después de crear todos los `ft.FilePicker()` para forzar el registro como Services.
+5. Iconos: `ft.icons.Icons.<NOMBRE>` (no `ft.icons.<NOMBRE>`).
+6. Botones: `ft.FilledButton("Texto", ...)` (no `text=`).
+7. Colores: `ft.Colors.*`. No usar `SURFACE_VARIANT` ni `OUTLINE_VARIANT`.
+8. NavigationRail: `selected_label_text_style` (no `selected_label_style`).
+9. No emojis decorativos, sin imports/variables sin usar, sin rutas absolutas personales.
+10. `ttk.Button`/`ttk.Checkbutton`/`ttk.Radiobutton` no aceptan `font=` (solo legado).
+
+## Paleta por módulo
+
+- sync `#3498db`, unlock `#e67e22`, clean `#2ecc71`, repair `#e74c3c`, audit `#9b59b6`.
+
+## Flujo git obligatorio (`.agents/rules/git-workflow.md`)
+
+- Commit por cambio lógico, mensaje en español.
+- Push automático solo al acumular **5 commits locales** sin publicar. Menos de 5: prohibido push sin autorización explícita.
+- Nunca commitear `error.log`, `dist/`, `build/`.
+- Contador se reinicia tras push exitoso.
+
+## Puertas por tarea (`.agents/rules/task-verification.md`)
+
+1. Pre-flight: leer AGENTS.md + reglas; `git status --short`, `git log --oneline -5`, `git rev-list --count origin/main..HEAD`; baseline `pytest`.
+2. Post-flight: `git diff --stat` (cero cambios colaterales); `pytest` -> 0 errores, 0 fallos; `compileall`; si es visual/arranque, `python main.py` sin traceback; commit convencional en español.
+3. Si algo falla, no se commitea: corregir o re-delegar con contexto acumulado.
+
+## Auditoría de versión (`.agents/rules/version-audit.md`)
+
+Después de cualquier cambio funcional o antes de release:
+1. `package.json` version válida SemVer y coherente con el alcance.
+2. `pytest` -> 0 errores, 0 fallos.
+3. Si es release: tag Git `v<version>` coincide con `package.json`; `pyinstaller` build OK.
+4. Desfase entre version, build o tag -> corregir antes de continuar.
