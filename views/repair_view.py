@@ -81,7 +81,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     # ------------------------------------------------------------------
     def _rescatar(e):
         if not ruta_archivo:
-            estado.mostrar_mensaje("Seleccione un archivo Excel (.xlsx).", "advertencia")
+            estado.mostrar_mensaje("Seleccione un archivo (.xlsx, .xls o .csv).", "advertencia")
             return
 
         progreso.visible = True
@@ -96,13 +96,17 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                     ruta_original=ruta_archivo,
                     progreso_control=progreso,
                 )
-                progreso.value = 1
                 if exito:
+                    progreso.value = 1
                     txt_estado.value = "Rescate completado"
                     estado.mostrar_mensaje(f"Datos rescatados:\n{resultado}", "exito")
                 else:
+                    progreso.visible = False
                     txt_estado.value = "Error al rescatar"
-                    estado.mostrar_mensaje(resultado or "Error desconocido.", "error")
+                    mensaje = resultado or "Error desconocido."
+                    if "File is not a zip file" in mensaje:
+                        mensaje = "El rescate forense XML solo aplica a .xlsx/.xlsm. Para .csv o .xls usa 'Convertir moderno'."
+                    estado.mostrar_mensaje(mensaje, "error")
             except Exception as ex:
                 txt_estado.value = "Excepción al rescatar"
                 progreso.visible = False
@@ -125,7 +129,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     # ------------------------------------------------------------------
     def _convertir(e):
         if not ruta_archivo:
-            estado.mostrar_mensaje("Seleccione un archivo Excel (.xlsx).", "advertencia")
+            estado.mostrar_mensaje("Seleccione un archivo (.xlsx, .xls o .csv).", "advertencia")
             return
 
         progreso.visible = True
@@ -140,13 +144,17 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                     ruta_original=ruta_archivo,
                     progreso_control=progreso,
                 )
-                progreso.value = 1
                 if exito:
+                    progreso.value = 1
                     txt_estado.value = "Conversión completada"
                     estado.mostrar_mensaje(f"Archivo moderno generado:\n{resultado}", "exito")
                 else:
+                    progreso.visible = False
                     txt_estado.value = "Error al convertir"
-                    estado.mostrar_mensaje(resultado or "Error desconocido.", "error")
+                    mensaje = resultado or "Error desconocido."
+                    if "Excel file format cannot be determined" in mensaje:
+                        mensaje = "El archivo .xls no tiene formato binario válido (puede ser texto/TSV con extensión .xls)."
+                    estado.mostrar_mensaje(mensaje, "error")
             except Exception as ex:
                 txt_estado.value = "Excepción al convertir"
                 progreso.visible = False

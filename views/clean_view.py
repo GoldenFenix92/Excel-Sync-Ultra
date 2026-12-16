@@ -94,15 +94,18 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         def _ejecutar():
             try:
                 exito, resultado = clean_service.limpiar_excel_extremo(
+                    page=page,
                     ruta_original=ruta_archivo,
                     progreso_control=progreso,
                 )
-                progreso.value = 1
-                txt_porcentaje.value = "100%"
                 if exito:
+                    progreso.value = 1
+                    txt_porcentaje.value = "100%"
                     txt_estado.value = "Limpieza completada"
                     estado.mostrar_mensaje(f"Archivo limpio generado:\n{resultado}", "exito")
                 else:
+                    progreso.visible = False
+                    txt_porcentaje.value = "0%"
                     txt_estado.value = "Error al limpiar"
                     estado.mostrar_mensaje(resultado or "Error desconocido.", "error")
             except Exception as ex:

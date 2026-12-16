@@ -47,6 +47,8 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     ruta_externa = ""
     archivo_nombre_nativa = ""
     archivo_nombre_externa = ""
+    headers_nativa: list[str] = []
+    headers_externa: list[str] = []
 
     # ------------------------------------------------------------------
     # Textos de archivos seleccionados
@@ -58,6 +60,92 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         txt_archivo_nativa.value = archivo_nombre_nativa or "Ningún archivo seleccionado (origen nativo)"
         txt_archivo_externa.value = archivo_nombre_externa or "Ningún archivo seleccionado (fuente externa)"
         page.update()
+
+    # ------------------------------------------------------------------
+    # Configuración (dropdowns se llenan al cargar archivos)
+    # ------------------------------------------------------------------
+    mapeo_rows = ft.Column([], spacing=4)
+
+    def _cargar_columnas(es_nativa: bool, hoja: str | None, actualizar: bool = True):
+        nonlocal headers_nativa, headers_externa
+        ruta = ruta_nativa if es_nativa else ruta_externa
+        dropdown_col = col_llave_nativa_dropdown if es_nativa else col_llave_externa_dropdown
+        if not ruta or not hoja:
+            if es_nativa:
+                headers_nativa = []
+            else:
+                headers_externa = []
+            dropdown_col.options = []
+            dropdown_col.value = None
+            dropdown_col.disabled = True
+            if actualizar:
+                page.update()
+            return
+
+        headers, _ = sync_service.detectar_tabla_inteligente(ruta, hoja)
+        if es_nativa:
+            headers_nativa = list(headers)
+        else:
+            headers_externa = list(headers)
+
+        dropdown_col.options = [ft.dropdown.Option(c) for c in headers]
+        dropdown_col.disabled = not bool(headers)
+        dropdown_col.value = headers[0] if headers else None
+
+        _autollenar_mapeo_si_vacio()
+        if actualizar:
+            page.update()
+
+    def _cargar_hojas(es_nativa: bool):
+        ruta = ruta_nativa if es_nativa else ruta_externa
+        dropdown_hoja = hoja_nativa_dropdown if es_nativa else hoja_externa_dropdown
+        if not ruta:
+            return
+
+        hojas = sync_service.obtener_hojas(ruta)
+        dropdown_hoja.options = [ft.dropdown.Option(h) for h in hojas]
+        dropdown_hoja.disabled = not bool(hojas)
+        if hojas:
+            dropdown_hoja.value = hojas[0]
+            _cargar_columnas(es_nativa, hojas[0], actualizar=False)
+        else:
+            dropdown_hoja.value = None
+            _cargar_columnas(es_nativa, None, actualizar=False)
+            estado.mostrar_mensaje("No se encontraron hojas legibles en el archivo seleccionado.", "advertencia")
+        page.update()
+
+    def _autollenar_mapeo_si_vacio():
+        if not (headers_nativa and headers_externa) or mapeo_rows.controls:
+            return
+        llave_nat = col_llave_nativa_dropdown.value
+        llave_ext = col_llave_externa_dropdown.value
+        nat_por_norm = {sync_service.normalizar_para_match(h): h for h in headers_nativa}
+        for h_ext in headers_externa:
+            if h_ext == llave_ext:
+                continue
+            norm = sync_service.normalizar_para_match(h_ext)
+            h_nat = nat_por_norm.get(norm)
+            if h_nat and h_nat != llave_nat:
+                agregar_fila_mapeo(col_ext=h_ext, col_nat=h_nat, actualizar=False)
+
+    hoja_nativa_dropdown = ft.Dropdown(
+        label="Hoja (nativa)",
+        options=[],
+        value=None,
+        width=220,
+        disabled=True,
+        on_select=lambda _: _cargar_columnas(True, hoja_nativa_dropdown.value),
+    )
+    hoja_externa_dropdown = ft.Dropdown(
+        label="Hoja (externa)",
+        options=[],
+        value=None,
+        width=220,
+        disabled=True,
+        on_select=lambda _: _cargar_columnas(False, hoja_externa_dropdown.value),
+    )
+    col_llave_nativa_dropdown = ft.Dropdown(label="Columna clave (nativa)", options=[], value=None, width=220, disabled=True)
+    col_llave_externa_dropdown = ft.Dropdown(label="Columna clave (externa)", options=[], value=None, width=220, disabled=True)
 
     def _mostrar_dialogo_origen_externo(archivo: dict):
         """Diálogo para elegir si el archivo es Origen (nativa) o Externo."""
@@ -72,6 +160,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                 ruta_externa = archivo["ruta"]
                 archivo_nombre_externa = archivo["nombre"]
             _actualizar_textos_archivos()
+            _cargar_hojas(es_nativa)
 
         dlg_origen = ft.AlertDialog(
             modal=True,
@@ -109,10 +198,6 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
 
     _actualizar_textos_archivos()
 
-    # Si hay archivo inicial, preguntar dónde colocarlo
-    if archivo_inicial and archivo_inicial.get("ruta"):
-        _mostrar_dialogo_origen_externo(archivo_inicial)
-
     # Indicadores de carga
     loading_nativa = ft.ProgressRing(width=20, height=20, stroke_width=2, color=SYNC, visible="sync_nativa" in loading_pickers)
     loading_externa = ft.ProgressRing(width=20, height=20, stroke_width=2, color=SYNC, visible="sync_externa" in loading_pickers)
@@ -123,6 +208,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         loading_pickers.add("sync_nativa")
         loading_nativa.visible = True
         page.update()
+        seleccionado = False
         try:
             files = await file_picker_nativa.pick_files(
                 allow_multiple=False,
@@ -132,16 +218,20 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
             if files and files[0].path:
                 ruta_nativa = files[0].path
                 archivo_nombre_nativa = files[0].name
+                seleccionado = True
         finally:
             loading_pickers.discard("sync_nativa")
             loading_nativa.visible = False
             _actualizar_textos_archivos()
+        if seleccionado:
+            _cargar_hojas(True)
 
     async def _pick_externa(e):
         nonlocal ruta_externa, archivo_nombre_externa
         loading_pickers.add("sync_externa")
         loading_externa.visible = True
         page.update()
+        seleccionado = False
         try:
             files = await file_picker_externa.pick_files(
                 allow_multiple=False,
@@ -151,29 +241,22 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
             if files and files[0].path:
                 ruta_externa = files[0].path
                 archivo_nombre_externa = files[0].name
+                seleccionado = True
         finally:
             loading_pickers.discard("sync_externa")
             loading_externa.visible = False
             _actualizar_textos_archivos()
-
-    # ------------------------------------------------------------------
-    # Configuración (dropdowns se llenarán al cargar archivos)
-    # ------------------------------------------------------------------
-    hoja_nativa_dropdown = ft.Dropdown(label="Hoja (nativa)", options=[], value=None, width=220, disabled=True)
-    hoja_externa_dropdown = ft.Dropdown(label="Hoja (externa)", options=[], value=None, width=220, disabled=True)
-    col_llave_nativa_dropdown = ft.Dropdown(label="Columna clave (nativa)", options=[], value=None, width=220, disabled=True)
-    col_llave_externa_dropdown = ft.Dropdown(label="Columna clave (externa)", options=[], value=None, width=220, disabled=True)
+        if seleccionado:
+            _cargar_hojas(False)
 
     # ------------------------------------------------------------------
     # Mapeo de columnas
     # ------------------------------------------------------------------
-    mapeo_rows = ft.Column([], spacing=4)
-
     def limpiar_mapeo():
         mapeo_rows.controls.clear()
         page.update()
 
-    def agregar_fila_mapeo(col_ext="", col_nat=""):
+    def agregar_fila_mapeo(col_ext="", col_nat="", actualizar=True):
         fila = ft.Row(
             [
                 ft.TextField(label="Col externa", value=col_ext, width=150),
@@ -185,6 +268,8 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
             alignment=ft.MainAxisAlignment.START,
         )
         mapeo_rows.controls.append(fila)
+        if actualizar:
+            page.update()
 
     def _remover_fila(fila):
         try:
@@ -192,6 +277,10 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         except ValueError:
             pass
         page.update()
+
+    # Si hay archivo inicial, preguntar dónde colocarlo (una vez definidos los dropdowns)
+    if archivo_inicial and archivo_inicial.get("ruta"):
+        _mostrar_dialogo_origen_externo(archivo_inicial)
 
     # ------------------------------------------------------------------
     # Progreso y estado
@@ -212,16 +301,24 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         col_llave_nat = col_llave_nativa_dropdown.value or None
         col_llave_ext = col_llave_externa_dropdown.value or None
 
+        if not hoja_nat or not hoja_ext:
+            estado.mostrar_mensaje("Seleccione las hojas de origen (nativa) y fuente (externa).", "advertencia")
+            return
+        if not col_llave_nat or not col_llave_ext:
+            estado.mostrar_mensaje("Seleccione las columnas clave (nativa y externa).", "advertencia")
+            return
+
+        # sync_logic espera {columna_destino_nativa: columna_origen_externa}
         mapeo = {}
         for ctrl in mapeo_rows.controls:
             if not isinstance(ctrl, ft.Row):
                 continue
-            campos = [c for c in ctrl.controls if isinstance(c, ft.TextField)]
+            campos = [c for c in ctrl.controls if isinstance(c, (ft.TextField, ft.Dropdown))]
             if len(campos) >= 2:
-                col_ext_val = campos[0].value.strip()
-                col_nat_val = campos[1].value.strip()
+                col_ext_val = (campos[0].value or "").strip()
+                col_nat_val = (campos[1].value or "").strip()
                 if col_ext_val and col_nat_val:
-                    mapeo[col_ext_val] = col_nat_val
+                    mapeo[col_nat_val] = col_ext_val
 
         progreso.visible = True
         progreso.value = 0
@@ -249,6 +346,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                     progreso.value = 1
                     estado.mostrar_mensaje(mensaje or "Sincronización completada con éxito.", "exito")
                 else:
+                    progreso.visible = False
                     txt_estado.value = "Error en sincronización"
                     estado.mostrar_mensaje(mensaje or "Error desconocido al sincronizar.", "error")
             except Exception as ex:

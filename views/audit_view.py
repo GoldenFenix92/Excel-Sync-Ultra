@@ -122,22 +122,31 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         def _ejecutar():
             try:
                 exito, errores, vinculos = audit_service.auditar_formulas(
+                    page=page,
                     ruta_archivo=ruta_archivo,
                     progreso_control=progreso,
                 )
+
+                if not exito:
+                    progreso.visible = False
+                    txt_estado.value = "Error al auditar"
+                    mensaje_error = errores if isinstance(errores, str) and errores else "Error desconocido al auditar."
+                    estado.mostrar_mensaje(mensaje_error, "error")
+                    return
+
                 progreso.value = 1
 
                 # Llenar tabla con errores
-                if errores:
+                if isinstance(errores, list):
                     for err in errores:
                         if isinstance(err, (list, tuple)):
                             celdas = list(err) + [""] * (4 - len(err))
                         elif isinstance(err, dict):
                             celdas = [
-                                err.get("tipo", ""),
+                                err.get("tipo", "Error"),
                                 err.get("hoja", ""),
                                 err.get("celda", ""),
-                                err.get("descripcion", ""),
+                                err.get("descripcion", err.get("valor", "")),
                             ]
                         else:
                             celdas = ["Error", "", "", str(err)]
@@ -153,7 +162,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                         )
 
                 # Llenar tabla con vínculos
-                if vinculos:
+                if isinstance(vinculos, list):
                     for vin in vinculos:
                         if isinstance(vin, (list, tuple)):
                             celdas = list(vin) + [""] * (4 - len(vin))
@@ -162,7 +171,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                                 vin.get("tipo", "Vínculo"),
                                 vin.get("hoja", ""),
                                 vin.get("celda", ""),
-                                vin.get("descripcion", str(vin)),
+                                vin.get("descripcion", vin.get("formula", str(vin))),
                             ]
                         else:
                             celdas = ["Vínculo", "", "", str(vin)]
@@ -178,15 +187,11 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                         )
 
                 total = len(tabla_resultados.rows)
-                if exito:
-                    txt_estado.value = f"Auditoría completada — {total} hallazgo(s)"
-                    estado.mostrar_mensaje(
-                        f"Auditoría finalizada. Se encontraron {total} hallazgo(s) entre errores y vínculos.",
-                        "exito",
-                    )
-                else:
-                    txt_estado.value = "Error al auditar"
-                    estado.mostrar_mensaje(errores or "Error desconocido al auditar.", "error")
+                txt_estado.value = f"Auditoría completada — {total} hallazgo(s)"
+                estado.mostrar_mensaje(
+                    f"Auditoría finalizada. Se encontraron {total} hallazgo(s) entre errores y vínculos.",
+                    "exito",
+                )
             except Exception as ex:
                 txt_estado.value = "Excepción al auditar"
                 progreso.visible = False
