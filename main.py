@@ -61,14 +61,17 @@ VISTAS = {
 
 def main(page: ft.Page):
     page.title = TITULO_APP
-    page.window_centered = True
-    # Tamaño reducido: ~mitad del original (850x750 -> 480x600)
-    page.window_width = 480
-    page.window_height = 600
-    page.window_icon = "logo.ico"
-    page.window_resizable = True
-    page.window_min_width = 420
-    page.window_min_height = 500
+    if getattr(page, "window", None) is not None:
+        page.window.width = 680
+        page.window.height = 700
+        page.window.min_width = 380
+        page.window.min_height = 480
+        page.window.resizable = True
+        page.window.icon = "logo.ico"
+
+    async def _centrar_ventana():
+        if getattr(page, "window", None) is not None:
+            await page.window.center()
 
     estado = EstadoUI(page)
     modo_oscuro = bool(estado.leer_preferencia("tema_oscuro", True))
@@ -98,6 +101,14 @@ def main(page: ft.Page):
     archivo_inicial: dict = {}  # {"ruta": str, "nombre": str}
     modulo_seleccionado: dict = {}  # {"modulo": str}
     loading_pickers: set[str] = set()
+    dialogo_modulos_activo: dict = {"dlg": None, "contenedor": None}
+
+    def _dimensiones_dialogo_modulos() -> tuple[float, float]:
+        ancho_v = float(getattr(page, "width", None) or 680)
+        alto_v = float(getattr(page, "height", None) or 700)
+        ancho_dlg = min(660.0, max(280.0, round(ancho_v * 0.80)))
+        alto_dlg = min(560.0, max(260.0, alto_v - 220.0))
+        return ancho_dlg, alto_dlg
 
     def _procesar_archivo_inicial(ruta: str, nombre: str):
         archivo_inicial["ruta"] = ruta
@@ -158,41 +169,54 @@ def main(page: ft.Page):
                 )
             )
 
+        ancho_dlg, alto_dlg = _dimensiones_dialogo_modulos()
+        contenedor_dlg = ft.Container(
+            content=ft.Column([
+                ft.Container(
+                    content=ft.Row([
+                        ft.Icon(ft.icons.Icons.INSERT_DRIVE_FILE, color=ft.Colors.PRIMARY),
+                        ft.Text(
+                            archivo_inicial.get("nombre", ""),
+                            size=14,
+                            expand=True,
+                            max_lines=1,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                        ),
+                    ], spacing=12),
+                    padding=12,
+                    bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
+                    border_radius=8,
+                    border=ft.Border.all(1, ft.Colors.GREY_700),
+                ),
+                ft.Text("¿Qué deseas hacer con este archivo?", size=15, weight=ft.FontWeight.W_500),
+                ft.Column(botones, spacing=10, scroll=ft.ScrollMode.AUTO, expand=True),
+            ], spacing=12),
+            width=ancho_dlg,
+            height=alto_dlg,
+        )
+
         dlg_modulos = ft.AlertDialog(
             modal=True,
             title=ft.Row([
                 ft.Icon(ft.icons.Icons.FILE_OPEN, color=ft.Colors.PRIMARY, size=26),
-                ft.Text("Archivo seleccionado", size=18, weight=ft.FontWeight.BOLD),
+                ft.Text("Archivo seleccionado", size=18, weight=ft.FontWeight.BOLD, expand=True),
             ], spacing=10),
-            content=ft.Container(
-                content=ft.Column([
-                    ft.Container(
-                        content=ft.Row([
-                            ft.Icon(ft.icons.Icons.INSERT_DRIVE_FILE, color=ft.Colors.PRIMARY),
-                            ft.Text(archivo_inicial.get("nombre", ""), size=14, expand=True),
-                        ], spacing=12),
-                        padding=12,
-                        bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
-                        border_radius=8,
-                        border=ft.Border.all(1, ft.Colors.GREY_700),
-                    ),
-                    ft.Text("¿Qué deseas hacer con este archivo?", size=15, weight=ft.FontWeight.W_500),
-                    ft.Column(botones, spacing=10, scroll=ft.ScrollMode.AUTO, expand=True),
-                ], spacing=12),
-                width=420,
-                height=380,
-            ),
+            content=contenedor_dlg,
             actions=[
                 ft.TextButton("Cancelar", on_click=lambda e: _cerrar_dialogo_modulos(dlg_modulos)),
             ],
             actions_alignment=ft.MainAxisAlignment.END,
         )
 
+        dialogo_modulos_activo["dlg"] = dlg_modulos
+        dialogo_modulos_activo["contenedor"] = contenedor_dlg
         # En Flet 1.1.4 el API oficial de dialogos es page.show_dialog()
         page.show_dialog(dlg_modulos)
 
     def _cerrar_dialogo_modulos(dlg):
         dlg.open = False
+        dialogo_modulos_activo["dlg"] = None
+        dialogo_modulos_activo["contenedor"] = None
         page.update()
 
     def _navegar_a_modulo(modulo: str):
@@ -256,18 +280,25 @@ def main(page: ft.Page):
         on_click=lambda e: _toggle_tema(e),
     )
 
-    txt_titulo = ft.Text(TITULO_APP, size=20, weight=ft.FontWeight.BOLD, color=COLOR_TEXTO_OSCURO if modo_oscuro else COLOR_TEXTO_CLARO)
+    txt_titulo = ft.Text(
+        TITULO_APP,
+        size=18,
+        weight=ft.FontWeight.BOLD,
+        color=COLOR_TEXTO_OSCURO if modo_oscuro else COLOR_TEXTO_CLARO,
+        expand=True,
+        max_lines=1,
+        overflow=ft.TextOverflow.ELLIPSIS,
+    )
 
     header = ft.Container(
         content=ft.Row([
             btn_volver,
             txt_titulo,
-            ft.Container(expand=True),
             btn_tema,
-        ], vertical_alignment=ft.CrossAxisAlignment.CENTER),
-        padding=ft.Padding.symmetric(horizontal=16, vertical=8),
+        ], vertical_alignment=ft.CrossAxisAlignment.CENTER, spacing=8),
+        padding=ft.Padding.symmetric(horizontal=12, vertical=8),
         bgcolor=COLOR_HEADER_OSCURO if modo_oscuro else COLOR_HEADER_CLARO,
-        height=50,
+        height=52,
     )
 
     def _toggle_tema(e):
@@ -312,14 +343,29 @@ def main(page: ft.Page):
     )
 
     # Textos de la pantalla inicial (se actualizan al cambiar tema)
-    txt_subtitulo = ft.Text("Selecciona un archivo para comenzar", size=14, color=COLOR_TEXTO_VAR)
-    txt_formatos = ft.Text("Formatos: .xlsx, .xlsm, .xltx, .xltm, .xls, .csv", size=11, color=COLOR_TEXTO_VAR)
-    txt_titulo_app = ft.Text("ExcelSync Ultra Suite", size=26, weight=ft.FontWeight.BOLD, color=COLOR_TEXTO_VAR)
+    txt_subtitulo = ft.Text(
+        "Selecciona un archivo para comenzar",
+        size=14,
+        color=COLOR_TEXTO_VAR,
+        text_align=ft.TextAlign.CENTER,
+    )
+    txt_formatos = ft.Text(
+        "Formatos: .xlsx, .xlsm, .xltx, .xltm, .xls, .csv",
+        size=11,
+        color=COLOR_TEXTO_VAR,
+        text_align=ft.TextAlign.CENTER,
+    )
+    txt_titulo_app = ft.Text(
+        "ExcelSync Ultra Suite",
+        size=26,
+        weight=ft.FontWeight.BOLD,
+        color=COLOR_TEXTO_VAR,
+        text_align=ft.TextAlign.CENTER,
+    )
     _todos_textos_inicial = [txt_subtitulo, txt_formatos, txt_titulo_app]
 
     contenedor_inicial = ft.Container(
         content=ft.Column([
-            ft.Container(expand=True),
             ft.Icon(ft.icons.Icons.TABLE_CHART, size=64, color=ft.Colors.PRIMARY),
             ft.Container(height=16),
             txt_titulo_app,
@@ -328,8 +374,7 @@ def main(page: ft.Page):
             btn_seleccionar,
             ft.Container(height=12),
             txt_formatos,
-            ft.Container(expand=True),
-        ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=0),
+        ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, alignment=ft.MainAxisAlignment.CENTER, spacing=0, scroll=ft.ScrollMode.AUTO, expand=True),
         expand=True,
         padding=20,
     )
@@ -339,8 +384,26 @@ def main(page: ft.Page):
         content=ft.Text(""),
         expand=True,
         visible=False,
-        padding=16,
+        padding=ft.Padding.symmetric(horizontal=16, vertical=12),
     )
+
+    # --- Adaptación al redimensionar la ventana ---
+    def _on_page_resize(e):
+        dlg_activo = dialogo_modulos_activo.get("dlg")
+        cont_dlg = dialogo_modulos_activo.get("contenedor")
+        if dlg_activo is not None and dlg_activo.open and cont_dlg is not None:
+            ancho_dlg, alto_dlg = _dimensiones_dialogo_modulos()
+            cont_dlg.width = ancho_dlg
+            cont_dlg.height = alto_dlg
+
+        vista_actual = contenedor_modulo.content
+        datos_vista = getattr(vista_actual, "data", None)
+        if isinstance(datos_vista, dict) and callable(datos_vista.get("on_resize")):
+            datos_vista["on_resize"](e)
+
+        page.update()
+
+    page.on_resize = _on_page_resize
 
     # --- Layout principal ---
     columna_principal = ft.Column([
@@ -351,8 +414,9 @@ def main(page: ft.Page):
 
     page.add(columna_principal)
 
-    # Inicializar tema
+    # Inicializar tema y centrar ventana
     _aplicar_tema()
+    page.run_task(_centrar_ventana)
 
 
 if __name__ == "__main__":

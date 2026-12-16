@@ -16,6 +16,22 @@ from views.sync_view import crear_sync_view
 from views.unlock_view import crear_unlock_view
 
 
+class FakeWindow:
+    """Fake ligero de ft.Window para pruebas headless."""
+
+    def __init__(self) -> None:
+        self.width = 0
+        self.height = 0
+        self.min_width = 0
+        self.min_height = 0
+        self.resizable = False
+        self.icon = ""
+        self.center_calls = 0
+
+    async def center(self) -> None:
+        self.center_calls += 1
+
+
 class FakePage:
     """Fake de ft.Page para validar main() y vistas sin ventana grafica."""
 
@@ -26,13 +42,10 @@ class FakePage:
         self.theme_mode = ft.ThemeMode.DARK
         self.bgcolor = None
         self.title = ""
-        self.window_centered = False
-        self.window_width = 0
-        self.window_height = 0
-        self.window_icon = ""
-        self.window_resizable = True
-        self.window_min_width = 0
-        self.window_min_height = 0
+        self.width = 680
+        self.height = 700
+        self.on_resize = None
+        self.window = FakeWindow()
 
     def add(self, *controls: Any) -> None:
         self.controls.extend(controls)
@@ -241,4 +254,78 @@ def test_sin_mojibake_en_textos_ui() -> None:
     assert app_main.NOMBRES_MODULOS["sync"] == "Sincronización"
     assert app_main.NOMBRES_MODULOS["repair"] == "Recuperación y reparación"
     assert app_main.NOMBRES_MODULOS["audit"] == "Auditoría de fórmulas"
+
+
+def test_ventana_inicia_centrada_y_dialogo_se_adapta_a_resize(monkeypatch: pytest.MonkeyPatch) -> None:
+    page = FakePage()
+    pick_mock = AsyncMock(return_value=[_archivo_fake()])
+    monkeypatch.setattr(ft.FilePicker, "pick_files", pick_mock)
+
+    app_main.main(page)
+
+    assert page.window.width == 680
+    assert page.window.height == 700
+    assert page.window.min_width == 380
+    assert page.window.min_height == 480
+    assert page.window.resizable is True
+    assert page.window.center_calls == 1
+    assert callable(page.on_resize)
+
+    # Abrir dialogo y simular redimensionamiento de ventana
+    botones = _encontrar_controles(page.controls[0], ft.FilledButton)
+    next(b for b in botones if "Seleccionar archivo" in str(b.content)).on_click(None)
+
+    dlg = page.dialogs_shown[0]
+    ancho_inicial = dlg.content.width
+    alto_inicial = dlg.content.height
+
+    page.width = 400
+    page.height = 500
+    page.on_resize(None)
+    assert dlg.content.width < ancho_inicial
+    assert dlg.content.height < alto_inicial
+
+    page.width = 1280
+    page.height = 900
+    page.on_resize(None)
+    assert dlg.content.width > ancho_inicial
+    assert dlg.content.height > alto_inicial
+
+
+def test_vistas_son_responsive_y_audit_adapta_altura_tabla(monkeypatch: pytest.MonkeyPatch) -> None:
+    page = FakePage()
+    pick_mock = AsyncMock(return_value=[_archivo_fake()])
+    monkeypatch.setattr(ft.FilePicker, "pick_files", pick_mock)
+
+    app_main.main(page)
+
+    # Navegar a Audit mediante el flujo principal
+    botones = _encontrar_controles(page.controls[0], ft.FilledButton)
+    next(b for b in botones if "Seleccionar archivo" in str(b.content)).on_click(None)
+    dlg = page.dialogs_shown[0]
+    dlg.content.content.controls[2].controls[4].on_click(None)  # audit
+
+    contenedor_modulo = page.controls[0].controls[2]
+    vista_audit = contenedor_modulo.content
+    tabla = _encontrar_controles(vista_audit, ft.DataTable)[0]
+    scroll_cols = _encontrar_controles(vista_audit, ft.Column)
+    scroll_tabla = next(c for c in scroll_cols if any(isinstance(h, ft.Row) and tabla in h.controls for h in c.controls))
+    alto_700 = scroll_tabla.height
+
+    page.height = 1000
+    page.on_resize(None)
+    assert scroll_tabla.height > alto_700
+
+    # Verificar ResponsiveRow y campos expandibles en SyncView
+    estado = EstadoUI(page)
+    vista_sync = crear_sync_view(page, estado)
+    responsive_rows = _encontrar_controles(vista_sync, ft.ResponsiveRow)
+    assert len(responsive_rows) == 2
+    assert all(dd.expand is True for dd in _encontrar_controles(vista_sync, ft.Dropdown))
+    btn_add = next(b for b in _encontrar_controles(vista_sync, ft.FilledButton) if "Agregar mapeo" in str(b.content))
+    btn_add.on_click(None)
+    campos_mapeo = _encontrar_controles(vista_sync, ft.TextField)
+    assert len(campos_mapeo) == 2
+    assert all(c.expand is True for c in campos_mapeo)
+
 

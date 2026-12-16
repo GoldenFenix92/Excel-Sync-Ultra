@@ -32,7 +32,13 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     ruta_archivo = archivo_inicial["ruta"] if archivo_inicial else ""
     archivo_nombre = archivo_inicial["nombre"] if archivo_inicial else ""
 
-    txt_archivo = ft.Text(archivo_nombre, expand=True, size=14)
+    txt_archivo = ft.Text(
+        archivo_nombre,
+        expand=True,
+        size=14,
+        max_lines=2,
+        overflow=ft.TextOverflow.ELLIPSIS,
+    )
     archivo_card = ft.Container(
         content=ft.Row([
             ft.Icon(ft.icons.Icons.INSERT_DRIVE_FILE, color=REPAIR),
@@ -181,7 +187,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
             ft.Column([
                 ft.Text("Recuperación y reparación", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
                 ft.Text("Rescata datos de archivos corruptos o convierte a formato XLSX moderno. Genera archivos nuevos sin modificar el original.", size=13, color=ft.Colors.ON_SURFACE),
-            ], spacing=2),
+            ], spacing=2, expand=True),
         ], spacing=12),
         padding=16,
         bgcolor=ft.Colors.SURFACE,
@@ -205,7 +211,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                                 visible="repair" not in loading_pickers,
                             ),
                             loading,
-                        ], spacing=8),
+                        ], spacing=8, run_spacing=8, wrap=True),
                         ft.Container(height=8),
                         archivo_card,
                     ],
@@ -222,6 +228,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
             ft.Row(
                 [btn_rescatar, btn_convertir],
                 spacing=12,
+                run_spacing=8,
                 wrap=True,
             ),
             ft.Container(height=10),

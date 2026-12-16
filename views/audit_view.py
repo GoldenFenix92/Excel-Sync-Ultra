@@ -32,7 +32,13 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     ruta_archivo = archivo_inicial["ruta"] if archivo_inicial else ""
     archivo_nombre = archivo_inicial["nombre"] if archivo_inicial else ""
 
-    txt_archivo = ft.Text(archivo_nombre, expand=True, size=14)
+    txt_archivo = ft.Text(
+        archivo_nombre,
+        expand=True,
+        size=14,
+        max_lines=2,
+        overflow=ft.TextOverflow.ELLIPSIS,
+    )
     archivo_card = ft.Container(
         content=ft.Row([
             ft.Icon(ft.icons.Icons.INSERT_DRIVE_FILE, color=AUDIT),
@@ -87,17 +93,26 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         heading_row_height=40,
     )
 
+    def _altura_tabla() -> float:
+        alto_v = float(getattr(page, "height", None) or 700)
+        return max(200.0, round(alto_v * 0.36))
+
+    scroll_tabla = ft.Column(
+        [ft.Row([tabla_resultados], scroll=ft.ScrollMode.AUTO)],
+        scroll=ft.ScrollMode.AUTO,
+        height=_altura_tabla(),
+    )
+
     contenedor_tabla = ft.Container(
-        content=ft.Column(
-            [tabla_resultados],
-            scroll=ft.ScrollMode.AUTO,
-            height=260,
-        ),
+        content=scroll_tabla,
         border=ft.Border.all(1, ft.Colors.GREY_700),
         border_radius=8,
         padding=4,
         bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
     )
+
+    def _actualizar_altura_tabla(_e=None) -> None:
+        scroll_tabla.height = _altura_tabla()
 
     # ------------------------------------------------------------------
     # Progreso y estado
@@ -218,7 +233,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
             ft.Column([
                 ft.Text("Auditoría de fórmulas", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
                 ft.Text("Detecta errores de fórmulas y vínculos rotos en el libro de Excel.", size=13, color=ft.Colors.ON_SURFACE),
-            ], spacing=2),
+            ], spacing=2, expand=True),
         ], spacing=12),
         padding=16,
         bgcolor=ft.Colors.SURFACE,
@@ -242,7 +257,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                                 visible="audit" not in loading_pickers,
                             ),
                             loading,
-                        ], spacing=8),
+                        ], spacing=8, run_spacing=8, wrap=True),
                         ft.Container(height=8),
                         archivo_card,
                     ],
@@ -265,6 +280,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         expand=True,
         scroll=ft.ScrollMode.AUTO,
         spacing=4,
+        data={"on_resize": _actualizar_altura_tabla},
     )
 
     return cuerpo

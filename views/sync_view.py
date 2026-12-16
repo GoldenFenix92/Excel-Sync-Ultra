@@ -53,8 +53,20 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     # ------------------------------------------------------------------
     # Textos de archivos seleccionados
     # ------------------------------------------------------------------
-    txt_archivo_nativa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
-    txt_archivo_externa = ft.Text("Ningún archivo seleccionado", size=12, color=ft.Colors.ON_SURFACE)
+    txt_archivo_nativa = ft.Text(
+        "Ningún archivo seleccionado",
+        size=12,
+        color=ft.Colors.ON_SURFACE,
+        max_lines=2,
+        overflow=ft.TextOverflow.ELLIPSIS,
+    )
+    txt_archivo_externa = ft.Text(
+        "Ningún archivo seleccionado",
+        size=12,
+        color=ft.Colors.ON_SURFACE,
+        max_lines=2,
+        overflow=ft.TextOverflow.ELLIPSIS,
+    )
 
     def _actualizar_textos_archivos():
         txt_archivo_nativa.value = archivo_nombre_nativa or "Ningún archivo seleccionado (origen nativo)"
@@ -132,7 +144,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         label="Hoja (nativa)",
         options=[],
         value=None,
-        width=220,
+        expand=True,
         disabled=True,
         on_select=lambda _: _cargar_columnas(True, hoja_nativa_dropdown.value),
     )
@@ -140,12 +152,24 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
         label="Hoja (externa)",
         options=[],
         value=None,
-        width=220,
+        expand=True,
         disabled=True,
         on_select=lambda _: _cargar_columnas(False, hoja_externa_dropdown.value),
     )
-    col_llave_nativa_dropdown = ft.Dropdown(label="Columna clave (nativa)", options=[], value=None, width=220, disabled=True)
-    col_llave_externa_dropdown = ft.Dropdown(label="Columna clave (externa)", options=[], value=None, width=220, disabled=True)
+    col_llave_nativa_dropdown = ft.Dropdown(
+        label="Columna clave (nativa)",
+        options=[],
+        value=None,
+        expand=True,
+        disabled=True,
+    )
+    col_llave_externa_dropdown = ft.Dropdown(
+        label="Columna clave (externa)",
+        options=[],
+        value=None,
+        expand=True,
+        disabled=True,
+    )
 
     def _mostrar_dialogo_origen_externo(archivo: dict):
         """Diálogo para elegir si el archivo es Origen (nativa) o Externo."""
@@ -162,15 +186,22 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
             _actualizar_textos_archivos()
             _cargar_hojas(es_nativa)
 
+        ancho_dlg = min(440.0, max(280.0, float(getattr(page, "width", None) or 680) - 80.0))
         dlg_origen = ft.AlertDialog(
             modal=True,
             title=ft.Row([
                 ft.Icon(ft.icons.Icons.SYNC, color=SYNC, size=28),
-                ft.Text("Sincronización", size=20, weight=ft.FontWeight.BOLD),
+                ft.Text("Sincronización", size=20, weight=ft.FontWeight.BOLD, expand=True),
             ], spacing=12),
             content=ft.Container(
                 content=ft.Column([
-                    ft.Text(f"Archivo: {archivo['nombre']}", size=14, color=ft.Colors.ON_SURFACE),
+                    ft.Text(
+                        f"Archivo: {archivo['nombre']}",
+                        size=14,
+                        color=ft.Colors.ON_SURFACE,
+                        max_lines=2,
+                        overflow=ft.TextOverflow.ELLIPSIS,
+                    ),
                     ft.Container(height=8),
                     ft.Text("¿Este archivo es el ORIGEN (nativa) o el EXTERNO (fuente de datos)?", size=15, weight=ft.FontWeight.W_500),
                     ft.Container(height=16),
@@ -189,9 +220,9 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                             on_click=lambda _: _on_eleccion(False),
                             width=170,
                         ),
-                    ], spacing=12, alignment=ft.MainAxisAlignment.CENTER, wrap=True),
+                    ], spacing=12, run_spacing=8, alignment=ft.MainAxisAlignment.CENTER, wrap=True),
                 ], tight=True),
-                width=400,
+                width=ancho_dlg,
             ),
         )
         page.show_dialog(dlg_origen)
@@ -259,13 +290,15 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
     def agregar_fila_mapeo(col_ext="", col_nat="", actualizar=True):
         fila = ft.Row(
             [
-                ft.TextField(label="Col externa", value=col_ext, width=150),
+                ft.TextField(label="Col externa", value=col_ext, expand=True),
                 ft.Text("→", size=16, weight=ft.FontWeight.BOLD),
-                ft.TextField(label="Col nativa", value=col_nat, width=150),
+                ft.TextField(label="Col nativa", value=col_nat, expand=True),
                 ft.IconButton(ft.icons.Icons.DELETE, icon_color=SYNC, tooltip="Eliminar",
                               on_click=lambda _: _remover_fila(fila)),
             ],
             alignment=ft.MainAxisAlignment.START,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            spacing=8,
         )
         mapeo_rows.controls.append(fila)
         if actualizar:
@@ -375,7 +408,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
             ft.Column([
                 ft.Text("Sincronización de datos", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
                 ft.Text("Actualiza datos de una hoja externa hacia una hoja nativa usando columnas clave.", size=13, color=ft.Colors.ON_SURFACE),
-            ], spacing=2),
+            ], spacing=2, expand=True),
         ], spacing=12),
         padding=16,
         bgcolor=ft.Colors.SURFACE,
@@ -401,7 +434,7 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                                         visible="sync_nativa" not in loading_pickers,
                                     ),
                                     loading_nativa,
-                                ], spacing=8),
+                                ], spacing=8, tight=True),
                                 ft.Row([
                                     ft.FilledButton(
                                         "Seleccionar archivo externo",
@@ -410,15 +443,35 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                                         visible="sync_externa" not in loading_pickers,
                                     ),
                                     loading_externa,
-                                ], spacing=8),
+                                ], spacing=8, tight=True),
                             ],
                             spacing=12,
+                            run_spacing=8,
+                            wrap=True,
                         ),
                         ft.Container(height=8),
-                        ft.Row([
-                            ft.Container(content=ft.Column([ft.Text("ORIGEN (Nativa)", size=12, weight=ft.FontWeight.BOLD, color=SYNC), txt_archivo_nativa], spacing=4), expand=True, padding=12, bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST, border_radius=8, border=ft.Border.all(1, ft.Colors.GREY_700)),
-                            ft.Container(content=ft.Column([ft.Text("FUENTE (Externa)", size=12, weight=ft.FontWeight.BOLD, color=ft.Colors.PRIMARY), txt_archivo_externa], spacing=4), expand=True, padding=12, bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST, border_radius=8, border=ft.Border.all(1, ft.Colors.GREY_700)),
-                        ], spacing=12),
+                        ft.ResponsiveRow(
+                            [
+                                ft.Container(
+                                    content=ft.Column([ft.Text("ORIGEN (Nativa)", size=12, weight=ft.FontWeight.BOLD, color=SYNC), txt_archivo_nativa], spacing=4),
+                                    col={"xs": 12, "sm": 6},
+                                    padding=12,
+                                    bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
+                                    border_radius=8,
+                                    border=ft.Border.all(1, ft.Colors.GREY_700),
+                                ),
+                                ft.Container(
+                                    content=ft.Column([ft.Text("FUENTE (Externa)", size=12, weight=ft.FontWeight.BOLD, color=ft.Colors.PRIMARY), txt_archivo_externa], spacing=4),
+                                    col={"xs": 12, "sm": 6},
+                                    padding=12,
+                                    bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
+                                    border_radius=8,
+                                    border=ft.Border.all(1, ft.Colors.GREY_700),
+                                ),
+                            ],
+                            spacing=12,
+                            run_spacing=12,
+                        ),
                     ],
                     spacing=4,
                 ),
@@ -433,15 +486,23 @@ def crear_vista(page: ft.Page, estado: EstadoUI, on_archivo_seleccionado=None, f
                     [
                         ft.Text("Configuración", size=15, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
                         ft.Container(height=8),
-                        ft.Row([hoja_nativa_dropdown, hoja_externa_dropdown], spacing=12, wrap=True),
-                        ft.Row([col_llave_nativa_dropdown, col_llave_externa_dropdown], spacing=12, wrap=True),
+                        ft.ResponsiveRow(
+                            [
+                                ft.Container(content=hoja_nativa_dropdown, col={"xs": 12, "sm": 6}),
+                                ft.Container(content=hoja_externa_dropdown, col={"xs": 12, "sm": 6}),
+                                ft.Container(content=col_llave_nativa_dropdown, col={"xs": 12, "sm": 6}),
+                                ft.Container(content=col_llave_externa_dropdown, col={"xs": 12, "sm": 6}),
+                            ],
+                            spacing=12,
+                            run_spacing=10,
+                        ),
                         ft.Container(height=8),
                         ft.Text("Mapeo de columnas (externa → nativa)", size=13, weight=ft.FontWeight.W_500, color=ft.Colors.ON_SURFACE),
                         mapeo_rows,
                         ft.Row([
                             ft.FilledButton("+ Agregar mapeo", icon=ft.icons.Icons.ADD, on_click=lambda _: agregar_fila_mapeo()),
                             ft.FilledButton("Limpiar mapeo", icon=ft.icons.Icons.CLEAR, on_click=lambda _: limpiar_mapeo()),
-                        ], spacing=8),
+                        ], spacing=8, run_spacing=8, wrap=True),
                     ],
                     spacing=4,
                 ),
