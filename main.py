@@ -62,23 +62,22 @@ VISTAS = {
 def main(page: ft.Page):
     page.title = TITULO_APP
     page.window_centered = True
-    page.window_width = 850
-    page.window_height = 750
+    # Tamaño reducido: ~mitad del original (850x750 -> 480x600)
+    page.window_width = 480
+    page.window_height = 600
     page.window_icon = "logo.ico"
+    page.window_resizable = True
+    page.window_min_width = 420
+    page.window_min_height = 500
 
     estado = EstadoUI(page)
     modo_oscuro = bool(estado.leer_preferencia("tema_oscuro", True))
     page.theme_mode = ft.ThemeMode.DARK if modo_oscuro else ft.ThemeMode.LIGHT
 
     # ------------------------------------------------------------------
-    # FilePicker único para la pantalla inicial
+    # FilePickers de los módulos (servicios, se auto-registran al instanciarse)
+    # IMPORTANTE: Crear ANTES de cualquier uso, dar tiempo a registro
     # ------------------------------------------------------------------
-    file_picker_inicial = ft.FilePicker()
-    file_picker_inicial.on_result = lambda e: _on_archivo_inicial_seleccionado(e)
-    page.overlay.append(file_picker_inicial)  # Este SÍ va en overlay (es temporal, solo uno)
-    page.update()
-
-    # FilePickers de los módulos (servicios, no en overlay)
     file_pickers_modulos = {
         "sync_nativa": ft.FilePicker(),
         "sync_externa": ft.FilePicker(),
@@ -88,10 +87,9 @@ def main(page: ft.Page):
         "audit": ft.FilePicker(),
     }
 
-    # Estado compartido
-    archivo_inicial: dict = {}  # {"ruta": str, "nombre": str}
-    modulo_seleccionado: dict = {}  # {"modulo": str}
-    loading_pickers: set[str] = set()
+    # FilePicker inicial (sí va en overlay porque es temporal y único)
+    file_picker_inicial = ft.FilePicker()
+    page.overlay.append(file_picker_inicial)
 
     # Handlers de FilePickers de módulos (centralizados)
     def _crear_handler_modulo(clave: str):
@@ -99,7 +97,6 @@ def main(page: ft.Page):
             try:
                 if e.files and e.files[0].path:
                     ruta = e.files[0].path
-                    # Guardar en estado del módulo actual
                     modulo = modulo_seleccionado.get("modulo")
                     if modulo:
                         _guardar_ruta_modulo(modulo, clave, ruta)
@@ -117,27 +114,32 @@ def main(page: ft.Page):
     for clave, picker in file_pickers_modulos.items():
         picker.on_result = _crear_handler_modulo(clave)
 
+    # Handler inicial
     def _on_archivo_inicial_seleccionado(e: ft.FilePickerResultEvent):
-        """Callback cuando se selecciona el archivo inicial."""
         if e.files and e.files[0].path:
             archivo_inicial["ruta"] = e.files[0].path
             archivo_inicial["nombre"] = e.files[0].name
             _mostrar_dialogo_modulos()
         page.update()
 
+    file_picker_inicial.on_result = _on_archivo_inicial_seleccionado
+
+    # Estado compartido
+    archivo_inicial: dict = {}  # {"ruta": str, "nombre": str}
+    modulo_seleccionado: dict = {}  # {"modulo": str}
+    loading_pickers: set[str] = set()
+
+    # Callbacks de vista
     def _guardar_ruta_modulo(modulo: str, clave: str, ruta: str):
-        """Guarda la ruta en el estado del módulo correspondiente."""
-        # Para Sync, las claves son "sync_nativa" y "sync_externa"
-        # Para otros, la clave es el nombre del módulo
-        pass  # Las vistas leen directo de file_pickers o estado
+        # Las vistas leen directo del archivo_inicial o estado
+        pass
 
     def _refrescar_vista_modulo():
-        """Refresca la vista del módulo actual."""
         modulo = modulo_seleccionado.get("modulo")
         if modulo and modulo in VISTAS:
             creadora = VISTAS[modulo]
             contenedor_modulo.content = creadora(
-                page, estado, None,  # on_archivo_seleccionado no usado en nuevo flujo
+                page, estado, None,
                 file_pickers=file_pickers_modulos,
                 archivo_inicial=archivo_inicial if modulo == "sync" else None,
                 loading_pickers=loading_pickers,
@@ -145,7 +147,6 @@ def main(page: ft.Page):
             page.update()
 
     def _mostrar_dialogo_modulos():
-        """Muestra diálogo para elegir módulo tras seleccionar archivo."""
         def _on_modulo_click(modulo: str):
             dlg_modulos.open = False
             page.update()
@@ -194,8 +195,8 @@ def main(page: ft.Page):
                     ft.Text("¿Qué deseas hacer con este archivo?", size=16, weight=ft.FontWeight.W_500),
                     ft.Column(botones, spacing=10, scroll=ft.ScrollMode.AUTO),
                 ], spacing=16, tight=True),
-                width=500,
-                height=500,
+                width=420,
+                height=480,
             ),
             actions=[
                 ft.TextButton("Cancelar", on_click=lambda e: _cerrar_dialogo_modulos(dlg_modulos)),
@@ -210,17 +211,15 @@ def main(page: ft.Page):
         page.update()
 
     def _navegar_a_modulo(modulo: str):
-        """Navega a la vista del módulo seleccionado."""
         modulo_seleccionado["modulo"] = modulo
-        # Ocultar vista inicial, mostrar vista de módulo
         contenedor_inicial.visible = False
         contenedor_modulo.visible = True
         _refrescar_vista_modulo()
         _actualizar_header_modulo(modulo)
 
     def _volver_a_inicio():
-        """Vuelve a la pantalla inicial."""
         modulo_seleccionado.clear()
+        archivo_inicial.clear()
         contenedor_modulo.visible = False
         contenedor_inicial.visible = True
         _actualizar_header_inicio()
@@ -275,9 +274,9 @@ def main(page: ft.Page):
             ft.Container(expand=True),
             btn_tema,
         ], vertical_alignment=ft.CrossAxisAlignment.CENTER),
-        padding=ft.Padding.symmetric(horizontal=20, vertical=12),
+        padding=ft.Padding.symmetric(horizontal=16, vertical=8),
         bgcolor=COLOR_HEADER_OSCURO if modo_oscuro else COLOR_HEADER_CLARO,
-        height=56,
+        height=50,
     )
 
     def _toggle_tema(e):
@@ -293,8 +292,8 @@ def main(page: ft.Page):
         "Seleccionar archivo Excel",
         icon=ft.icons.Icons.FOLDER_OPEN,
         style=ft.ButtonStyle(
-            padding=ft.Padding.symmetric(horizontal=32, vertical=16),
-            text_style=ft.TextStyle(size=16, weight=ft.FontWeight.W_500),
+            padding=ft.Padding.symmetric(horizontal=24, vertical=14),
+            text_style=ft.TextStyle(size=15, weight=ft.FontWeight.W_500),
         ),
         on_click=lambda _: file_picker_inicial.pick_files(
             allow_multiple=False,
@@ -306,17 +305,18 @@ def main(page: ft.Page):
     contenedor_inicial = ft.Container(
         content=ft.Column([
             ft.Container(expand=True),
-            ft.Icon(ft.icons.Icons.TABLE_CHART, size=80, color=ft.Colors.PRIMARY),
-            ft.Container(height=24),
-            ft.Text("ExcelSync Ultra Suite", size=32, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
-            ft.Text("Selecciona un archivo para comenzar", size=16, color=ft.Colors.ON_SURFACE_VARIANT),
-            ft.Container(height=32),
-            btn_seleccionar,
+            ft.Icon(ft.icons.Icons.TABLE_CHART, size=64, color=ft.Colors.PRIMARY),
             ft.Container(height=16),
-            ft.Text("Formatos: .xlsx, .xlsm, .xltx, .xltm, .xls, .csv", size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+            ft.Text("ExcelSync Ultra Suite", size=26, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
+            ft.Text("Selecciona un archivo para comenzar", size=14, color=ft.Colors.ON_SURFACE_VARIANT),
+            ft.Container(height=24),
+            btn_seleccionar,
+            ft.Container(height=12),
+            ft.Text("Formatos: .xlsx, .xlsm, .xltx, .xltm, .xls, .csv", size=11, color=ft.Colors.ON_SURFACE_VARIANT),
             ft.Container(expand=True),
         ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=0),
         expand=True,
+        padding=20,
     )
 
     # --- Contenedor del módulo activo ---
@@ -324,7 +324,7 @@ def main(page: ft.Page):
         content=ft.Text(""),
         expand=True,
         visible=False,
-        padding=20,
+        padding=16,
     )
 
     # --- Layout principal ---
@@ -332,9 +332,16 @@ def main(page: ft.Page):
         header,
         ft.Container(content=contenedor_inicial, expand=True),
         ft.Container(content=contenedor_modulo, expand=True),
-    ], expand=True)
+    ], expand=True, spacing=0)
 
     page.add(columna_principal)
+
+    # Pequeña pausa para que FilePickers se registren como servicios
+    import asyncio
+    async def _init_pickers():
+        await asyncio.sleep(0.1)
+        page.update()
+    page.run_task(_init_pickers)
 
     # Inicializar tema
     _aplicar_tema()
