@@ -226,3 +226,19 @@ def test_sync_view_pickers_nativa_y_externa(monkeypatch: pytest.MonkeyPatch) -> 
     textos = [t.value for t in _encontrar_controles(vista, ft.Text)]
     assert "nativa.xlsx" in textos
     assert "externa.xlsx" in textos
+
+
+def test_sin_mojibake_en_textos_ui() -> None:
+    import pathlib
+
+    patrones_rotos = ("\u00c3", "\u00c2", "\u00e2\u2020", "\u00e2\u20ac", "\ufffd")
+    archivos = [pathlib.Path("main.py"), pathlib.Path("ui_theme_flet.py"), *pathlib.Path("views").glob("*.py")]
+    for archivo in archivos:
+        contenido = archivo.read_text(encoding="utf-8")
+        for patron in patrones_rotos:
+            assert patron not in contenido, f"Mojibake {patron!r} detectado en {archivo}"
+
+    assert app_main.NOMBRES_MODULOS["sync"] == "Sincronización"
+    assert app_main.NOMBRES_MODULOS["repair"] == "Recuperación y reparación"
+    assert app_main.NOMBRES_MODULOS["audit"] == "Auditoría de fórmulas"
+

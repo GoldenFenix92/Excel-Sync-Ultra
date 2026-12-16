@@ -1,14 +1,14 @@
 """Entrypoint Flet ExcelSync Ultra Suite v3.0.
 
 Flujo:
-1. Pantalla inicial: selector de archivo Ãºnico.
-2. Al seleccionar archivo â†’ diÃ¡logo para elegir mÃ³dulo (5 opciones).
-3. Al elegir mÃ³dulo â†’ navega a la vista del mÃ³dulo con archivo pre-cargado.
-4. Sync: pregunta "Â¿Origen o Externo?" â†’ coloca en slot correspondiente â†’ espera el otro archivo.
+1. Pantalla inicial: selector de archivo único.
+2. Al seleccionar archivo → diálogo para elegir módulo (5 opciones).
+3. Al elegir módulo → navega a la vista del módulo con archivo pre-cargado.
+4. Sync: pregunta "¿Origen o Externo?" → coloca en slot correspondiente → espera el otro archivo.
 
 Los FilePicker son servicios creados UNA SOLA VEZ y registrados
 automaticamente por Flet 1.1.4 (Service.__post_init__ -> page._services).
-Nunca se aÃ±aden a page.overlay: eso causa "Unknown control: FilePicker".
+Nunca se añaden a page.overlay: eso causa "Unknown control: FilePicker".
 """
 
 import flet as ft
@@ -29,22 +29,22 @@ ICONOS = {
     "audit": ft.icons.Icons.DOCUMENT_SCANNER,
 }
 
-# Nombres de modulo
+# Nombres de módulo
 NOMBRES_MODULOS = {
-    "sync": "SincronizaciÃ³n",
+    "sync": "Sincronización",
     "unlock": "Liberar protecciones",
     "clean": "Limpieza extrema",
-    "repair": "RecuperaciÃ³n y reparaciÃ³n",
-    "audit": "AuditorÃ­a de fÃ³rmulas",
+    "repair": "Recuperación y reparación",
+    "audit": "Auditoría de fórmulas",
 }
 
-# Descripciones cortas para el diÃ¡logo de selecciÃ³n
+# Descripciones cortas para el diálogo de selección
 DESCRIPCIONES_MODULOS = {
-    "sync": "Actualiza datos de hoja externa â†’ hoja nativa (requiere 2 archivos)",
+    "sync": "Actualiza datos de hoja externa → hoja nativa (requiere 2 archivos)",
     "unlock": "Elimina protecciones de hoja y libro (.xlsx)",
     "clean": "Optimiza peso y elimina rangos fantasma (.xlsx)",
     "repair": "Rescata datos de corruptos o convierte a XLSX moderno",
-    "audit": "Detecta errores de fÃ³rmulas y vÃ­nculos rotos",
+    "audit": "Detecta errores de fórmulas y vínculos rotos",
 }
 
 TITULO_APP = "ExcelSync Ultra Suite v3.0"
@@ -62,7 +62,7 @@ VISTAS = {
 def main(page: ft.Page):
     page.title = TITULO_APP
     page.window_centered = True
-    # TamaÃ±o reducido: ~mitad del original (850x750 -> 480x600)
+    # Tamaño reducido: ~mitad del original (850x750 -> 480x600)
     page.window_width = 480
     page.window_height = 600
     page.window_icon = "logo.ico"
@@ -74,11 +74,11 @@ def main(page: ft.Page):
     modo_oscuro = bool(estado.leer_preferencia("tema_oscuro", True))
     page.theme_mode = ft.ThemeMode.DARK if modo_oscuro else ft.ThemeMode.LIGHT
 
-    # Constantes de color segÃºn modo
+    # Constantes de color según modo
     COLOR_TEXTO_VAR = "#8b949e" if modo_oscuro else "#6e7681"
 
     # ------------------------------------------------------------------
-    # FilePickers de los mÃ³dulos (servicios, se auto-registran al instanciarse)
+    # FilePickers de los módulos (servicios, se auto-registran al instanciarse)
     # IMPORTANTE: Crear ANTES de cualquier uso
     # ------------------------------------------------------------------
     file_pickers_modulos = {
@@ -91,7 +91,7 @@ def main(page: ft.Page):
     }
 
     # FilePicker inicial: es un Service, se auto-registra al instanciarse
-    # (NO se aÃ±ade a page.overlay)
+    # (NO se añade a page.overlay)
     file_picker_inicial = ft.FilePicker()
 
     # Estado compartido
@@ -216,7 +216,7 @@ def main(page: ft.Page):
         page.update()
 
     def _actualizar_header_modulo(modulo: str):
-        txt_titulo.value = f"{NOMBRES_MODULOS[modulo]} â€” {archivo_inicial.get('nombre', '')}"
+        txt_titulo.value = f"{NOMBRES_MODULOS[modulo]} — {archivo_inicial.get('nombre', '')}"
         btn_volver.visible = True
         btn_tema.visible = True
         page.update()
@@ -234,7 +234,7 @@ def main(page: ft.Page):
         page.bgcolor = COLOR_FONDO_OSCURO if es_oscuro else COLOR_FONDO_CLARO
         header.bgcolor = COLOR_HEADER_OSCURO if es_oscuro else COLOR_HEADER_CLARO
         txt_titulo.color = COLOR_TEXTO_OSCURO if es_oscuro else COLOR_TEXTO_CLARO
-        # Actualizar el color del texto bajo el icono segÃºn modo
+        # Actualizar el color del texto bajo el icono según modo
         for t in _todos_textos_inicial:
             t.color = COLOR_TEXTO_OSCURO if es_oscuro else COLOR_TEXTO_CLARO
         page.update()
@@ -334,7 +334,7 @@ def main(page: ft.Page):
         padding=20,
     )
 
-    # --- Contenedor del mÃ³dulo activo ---
+    # --- Contenedor del módulo activo ---
     contenedor_modulo = ft.Container(
         content=ft.Text(""),
         expand=True,
