@@ -76,7 +76,7 @@ def main(page: ft.Page):
 
     # ------------------------------------------------------------------
     # FilePickers de los módulos (servicios, se auto-registran al instanciarse)
-    # IMPORTANTE: Crear ANTES de cualquier uso, dar tiempo a registro
+    # IMPORTANTE: Crear ANTES de cualquier uso
     # ------------------------------------------------------------------
     file_pickers_modulos = {
         "sync_nativa": ft.FilePicker(),
@@ -87,9 +87,14 @@ def main(page: ft.Page):
         "audit": ft.FilePicker(),
     }
 
-    # FilePicker inicial (sí va en overlay porque es temporal y único)
+    # FilePicker inicial: es un Service, se auto-registra al instanciarse
+    # (NO se añade a page.overlay)
     file_picker_inicial = ft.FilePicker()
-    page.overlay.append(file_picker_inicial)
+
+    # Estado compartido
+    archivo_inicial: dict = {}  # {"ruta": str, "nombre": str}
+    modulo_seleccionado: dict = {}  # {"modulo": str}
+    loading_pickers: set[str] = set()
 
     # Handlers de FilePickers de módulos (centralizados)
     def _crear_handler_modulo(clave: str):
@@ -124,12 +129,6 @@ def main(page: ft.Page):
 
     file_picker_inicial.on_result = _on_archivo_inicial_seleccionado
 
-    # Estado compartido
-    archivo_inicial: dict = {}  # {"ruta": str, "nombre": str}
-    modulo_seleccionado: dict = {}  # {"modulo": str}
-    loading_pickers: set[str] = set()
-
-    # Callbacks de vista
     def _guardar_ruta_modulo(modulo: str, clave: str, ruta: str):
         # Las vistas leen directo del archivo_inicial o estado
         pass
@@ -214,6 +213,7 @@ def main(page: ft.Page):
         modulo_seleccionado["modulo"] = modulo
         contenedor_inicial.visible = False
         contenedor_modulo.visible = True
+        _refreshar = None
         _refrescar_vista_modulo()
         _actualizar_header_modulo(modulo)
 
@@ -335,13 +335,6 @@ def main(page: ft.Page):
     ], expand=True, spacing=0)
 
     page.add(columna_principal)
-
-    # Pequeña pausa para que FilePickers se registren como servicios
-    import asyncio
-    async def _init_pickers():
-        await asyncio.sleep(0.1)
-        page.update()
-    page.run_task(_init_pickers)
 
     # Inicializar tema
     _aplicar_tema()
